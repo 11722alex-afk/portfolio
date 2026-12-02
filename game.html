@@ -2,1507 +2,1167 @@
 <html lang="zh-Hant">
 <head>
 <link rel="manifest" href="manifest.json">
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>末日潛行：餘燼求生</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-  <style>
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      -webkit-user-select: none;
-    }
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      overscroll-behavior: none;
-      background-color: #090a0d;
-      font-family: 'Noto Sans TC', sans-serif;
-      color: #e5e7eb;
-      touch-action: none;
-    }
-    #game-wrapper {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      max-width: 520px;
-      margin: 0 auto;
-      background: #111318;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
-      overflow: hidden;
-    }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-    .btn-action {
-      transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    .btn-action:active, .btn-active {
-      transform: scale(0.93);
-    }
-    @keyframes pulseSlow {
-      0%, 100% { opacity: 0.85; }
-      50% { opacity: 0.4; }
-    }
-    .animate-pulse-slow {
-      animation: pulseSlow 2s infinite;
-    }
-  </style>
+<link rel="icon" type="image/png" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="theme-color" content="#090d16">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>末日潛行：餘燼求生</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background-color: #090d16;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: #e5e7eb;
+    touch-action: none;
+  }
+  #game-wrapper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    background: #0f172a;
+    overflow: hidden;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .btn-touch {
+    transition: transform 0.08s ease, background-color 0.15s ease;
+  }
+  .btn-touch:active {
+    transform: scale(0.92);
+  }
+  .pulse-ring {
+    animation: pulseGlow 1.6s infinite;
+  }
+  @keyframes pulseGlow {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+    70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+</style>
 </head>
 <body>
-  <div id="game-wrapper">
-    <!-- 頂部狀態欄 HUD -->
-    <div id="hud-top" class="absolute top-0 left-0 right-0 z-20 p-3 pointer-events-none flex flex-col gap-2 bg-gradient-to-b from-black/85 via-black/50 to-transparent">
-      <div class="flex items-center justify-between gap-2">
-        <!-- 區域與物資目標 -->
-        <div class="flex items-center gap-2 bg-zinc-900/90 border border-zinc-700/70 px-3 py-1.5 rounded-xl backdrop-blur-sm">
-          <span id="zone-badge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-amber-600/30 text-amber-400 border border-amber-500/40">第 1 區</span>
-          <div class="flex items-center gap-1.5 text-sm font-bold text-zinc-100">
-            <span>📦</span>
-            <span id="supply-count">0 / 3</span>
-          </div>
-        </div>
+<div id="game-wrapper">
+  <canvas id="gameCanvas"></canvas>
 
-        <!-- 撤離點指示 & 音效開關 -->
-        <div class="flex items-center gap-2 pointer-events-auto">
-          <div id="exit-status" class="text-xs font-medium px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-700/70 text-zinc-400">
-            搜刮物資以解鎖撤離點
-          </div>
-          <button id="btn-mute" class="w-9 h-9 rounded-xl bg-zinc-900/90 border border-zinc-700/70 flex items-center justify-center text-base active:scale-90" aria-label="切換音效">
-            🔊
-          </button>
+  <!-- 頂部狀態列 HUD -->
+  <div id="hud" class="hidden absolute top-0 left-0 right-0 p-3 pointer-events-none flex flex-col gap-2 z-10">
+    <div class="flex justify-between items-center bg-slate-900/85 backdrop-blur-md border border-slate-700/70 rounded-xl px-3.5 py-2 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div>
+          <div class="text-[10px] text-slate-400 tracking-wider">生存區域</div>
+          <div id="hud-level" class="text-sm font-bold text-amber-400">第 1 區</div>
+        </div>
+        <div class="h-6 w-[1px] bg-slate-700"></div>
+        <div>
+          <div class="text-[10px] text-slate-400 tracking-wider">補給包</div>
+          <div id="hud-supplies" class="text-sm font-bold text-emerald-400">0 / 3</div>
         </div>
       </div>
 
-      <!-- 生命值 / 體力條 / 噪音狀態 -->
-      <div class="grid grid-cols-3 gap-2 bg-zinc-900/80 border border-zinc-800/80 p-2 rounded-xl backdrop-blur-sm">
-        <!-- 生命 -->
-        <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span class="text-rose-400">❤️ 生命</span>
-            <span id="hp-text" class="text-zinc-300">100</span>
-          </div>
-          <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-            <div id="hp-bar" class="h-full bg-rose-500 rounded-full transition-all duration-150" style="width: 100%"></div>
-          </div>
+      <!-- 體力條與聲音狀態 -->
+      <div class="flex flex-col items-end gap-1 w-32">
+        <div class="flex justify-between w-full text-[10px]">
+          <span id="hud-status" class="text-sky-400 font-medium">步行移動</span>
+          <span id="hud-stamina-text" class="text-slate-300">100%</span>
         </div>
-        <!-- 體力 -->
-        <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span class="text-emerald-400">⚡ 體力</span>
-            <span id="stamina-text" class="text-zinc-300">100</span>
-          </div>
-          <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-            <div id="stamina-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-75" style="width: 100%"></div>
-          </div>
-        </div>
-        <!-- 噪音值 -->
-        <div>
-          <div class="flex justify-between text-[11px] font-bold mb-1">
-            <span class="text-amber-300">🔊 噪音</span>
-            <span id="noise-label" class="text-zinc-300">極低</span>
-          </div>
-          <div class="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
-            <div id="noise-bar" class="h-full bg-amber-400 rounded-full transition-all duration-75" style="width: 10%"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 狀態提示橫幅 (潛行中 / 躲藏中 / 警戒) -->
-      <div class="flex justify-center">
-        <div id="status-pill" class="px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-zinc-900/90 border border-zinc-700 text-zinc-300 shadow-lg transition-all">
-          🚶 正常移動中
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+          <div id="hud-stamina-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 transition-all duration-75" style="width: 100%;"></div>
         </div>
       </div>
     </div>
 
-    <!-- 遊戲主畫布 -->
-    <div id="canvas-container" class="relative flex-1 w-full h-full">
-      <canvas id="gameCanvas"></canvas>
+    <!-- 撤離點提示橫幅 -->
+    <div id="extract-banner" class="hidden bg-emerald-950/90 border border-emerald-500/70 text-emerald-300 text-xs font-bold text-center py-1.5 px-3 rounded-lg shadow-md animate-pulse">
+      物資已齊全！前往綠色發光撤離點！
     </div>
+  </div>
 
-    <!-- 底部手機觸控操作區 -->
-    <div id="controls-bottom" class="absolute bottom-0 left-0 right-0 z-20 p-4 pb-6 pointer-events-none flex items-end justify-between bg-gradient-to-t from-black/90 via-black/45 to-transparent">
-      <!-- 左側：觸控提示區（實際全螢幕左側皆可拖曳虛擬搖桿） -->
-      <div class="flex flex-col items-start gap-1 opacity-75">
-        <div class="w-16 h-16 rounded-full border-2 border-dashed border-zinc-500/60 flex items-center justify-center text-xs text-zinc-400 text-center leading-tight">
-          滑動<br>移動
-        </div>
-      </div>
+  <!-- 底部觸控操作區 -->
+  <div id="controls" class="hidden absolute bottom-5 right-4 flex flex-col items-end gap-3 z-10 pointer-events-auto">
+    <!-- 互動 / 躲藏 / 搜刮按鈕 -->
+    <button id="btn-action" class="btn-touch w-20 h-20 rounded-full bg-slate-800/80 border-2 border-slate-600/80 text-slate-400 flex flex-col items-center justify-center shadow-xl backdrop-blur-sm">
+      <span id="btn-action-icon" class="text-xl">👁️</span>
+      <span id="btn-action-label" class="text-[11px] font-bold mt-0.5">無互動</span>
+    </button>
 
-      <!-- 右側：三大核心生存動作按鈕 -->
-      <div class="flex items-end gap-2.5 pointer-events-auto">
-        <!-- 潛行 / 蹲伏切換 -->
-        <button id="btn-sneak" class="btn-action w-16 h-16 rounded-2xl bg-zinc-900/90 border-2 border-sky-500/60 flex flex-col items-center justify-center shadow-lg">
-          <span class="text-xl leading-none mb-1">🤫</span>
-          <span class="text-xs font-bold text-sky-300">潛行</span>
-        </button>
-
-        <!-- 衝刺 (按住) -->
-        <button id="btn-sprint" class="btn-action w-16 h-16 rounded-2xl bg-zinc-900/90 border-2 border-amber-500/60 flex flex-col items-center justify-center shadow-lg">
-          <span class="text-xl leading-none mb-1">💨</span>
-          <span class="text-xs font-bold text-amber-300">衝刺</span>
-        </button>
-
-        <!-- 搜刮 / 躲藏互動 (加大主按鈕) -->
-        <button id="btn-interact" class="btn-action w-20 h-20 rounded-2xl bg-emerald-950/90 border-2 border-emerald-500/70 flex flex-col items-center justify-center shadow-xl">
-          <span id="interact-icon" class="text-2xl leading-none mb-1">🎒</span>
-          <span id="interact-text" class="text-xs font-extrabold text-emerald-300">搜刮/躲藏</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 開始畫面 Modal -->
-    <div id="modal-start" class="absolute inset-0 z-30 bg-zinc-950/95 backdrop-blur-md flex flex-col justify-between p-6 overflow-y-auto">
-      <div class="mt-4">
-        <div class="inline-block px-3 py-1 rounded-full bg-rose-950/80 border border-rose-700/60 text-rose-400 text-xs font-bold mb-3">
-          末日生存潛行模擬 • 單手觸控最佳化
-        </div>
-        <h1 class="text-3xl font-black text-white tracking-tight mb-2">
-          末日潛行：<span class="text-amber-500">餘燼求生</span>
-        </h1>
-        <p class="text-sm text-zinc-400 leading-relaxed">
-          病毒爆發後的廢棄街區遊蕩著人類變種的「喪屍怪」。在初期缺乏重武器的情況下，<span class="text-zinc-200 font-bold">正面交戰必死無疑</span>——唯有利用陰影、掩體與腳步控制才能活下去。
-        </p>
-      </div>
-
-      <!-- 核心生存法則說明卡 -->
-      <div class="my-4 space-y-2.5 bg-zinc-900/90 border border-zinc-800 p-4 rounded-2xl text-xs">
-        <div class="font-bold text-amber-400 text-sm mb-1">生存指南：</div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-base">🕹️</span>
-          <div><strong class="text-zinc-200">左半螢幕滑動：</strong>隨時呼出虛擬搖桿移動角色。</div>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-base">🤫</span>
-          <div><strong class="text-sky-300">潛行模式：</strong>壓低腳步聲波紋，避免驚動聽覺敏銳的變種者。</div>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-base">🗑️</span>
-          <div><strong class="text-emerald-300">掩體躲藏：</strong>靠近綠色垃圾箱或灌木叢點擊「躲藏」，只要沒被目擊進入，喪屍便無法發現你。</div>
-        </div>
-        <div class="flex items-start gap-2.5">
-          <span class="text-base">🧟</span>
-          <div><strong class="text-rose-400">兩種變種威脅：</strong><span class="text-rose-300">巡邏者</span>擁有紅色扇形視野；<span class="text-purple-300">聽覺獵手</span>雖無遠距視力，但對跑步聲波極度敏感！</div>
-        </div>
-      </div>
-
-      <button id="btn-start-game" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-lg shadow-lg shadow-amber-900/40 active:scale-95 transition">
-        進入廢棄街區
+    <div class="flex items-center gap-3">
+      <!-- 潛行切換按鈕 -->
+      <button id="btn-sneak" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/50 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
+        <span class="text-lg">🤫</span>
+        <span class="text-[11px] font-bold">潛行</span>
       </button>
-    </div>
 
-    <!-- 過關 / 死亡結算 Modal -->
-    <div id="modal-end" class="hidden absolute inset-0 z-30 bg-zinc-950/92 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center">
-      <div id="end-icon" class="text-6xl mb-3">💀</div>
-      <h2 id="end-title" class="text-3xl font-black text-white mb-2">你被變種者吞噬了</h2>
-      <p id="end-desc" class="text-sm text-zinc-400 max-w-xs mb-6 leading-relaxed">
-        腳步聲引來了附近的獵手，下次嘗試多利用潛行與掩體。
-      </p>
-      <div class="w-full max-w-xs bg-zinc-900 border border-zinc-800 rounded-2xl p-4 mb-6 space-y-2 text-sm">
-        <div class="flex justify-between">
-          <span class="text-zinc-400">存活區域</span>
-          <span id="stat-zone" class="font-bold text-amber-400">第 1 區</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-zinc-400">累計搜刮物資</span>
-          <span id="stat-supplies" class="font-bold text-emerald-400">0 件</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-zinc-400">存活時間</span>
-          <span id="stat-time" class="font-bold text-zinc-200">0 秒</span>
-        </div>
-      </div>
-      <button id="btn-next-action" class="w-full max-w-xs py-4 rounded-2xl bg-amber-600 text-white font-black text-base shadow-lg active:scale-95 transition">
-        重新挑戰
+      <!-- 衝刺按住按鈕 -->
+      <button id="btn-sprint" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-amber-500/50 text-amber-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
+        <span class="text-lg">⚡</span>
+        <span class="text-[11px] font-bold">衝刺</span>
       </button>
     </div>
   </div>
 
-  <script>
-    /**
-     * 末日潛行：餘燼求生 (Apocalypse Stealth: Ember Survival)
-     * 單檔手機優先 2D 俯視角生存潛行遊戲
-     */
+  <!-- 左側操作提示浮水印 -->
+  <div id="joystick-hint" class="hidden absolute bottom-7 left-5 pointer-events-none text-slate-500/60 text-xs flex items-center gap-1.5 z-10">
+    <div class="w-8 h-8 rounded-full border border-dashed border-slate-500/50 flex items-center justify-center">🕹️</div>
+    <span>左側滑動移動</span>
+  </div>
 
-    // ==========================================
-    // 1. Web Audio API 程式化音效系統 (免外部音效檔)
-    // ==========================================
-    class SoundEngine {
-      constructor() {
-        this.ctx = null;
-        this.muted = false;
-        this.lastStepTime = 0;
-        this.lastHeartbeatTime = 0;
-      }
+  <!-- 開始畫面 Overlay -->
+  <div id="screen-start" class="absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col justify-between p-6 z-20">
+    <div class="mt-6">
+      <div class="inline-block px-2.5 py-1 rounded-full bg-red-950/80 border border-red-700/60 text-red-400 text-xs font-bold tracking-wider mb-3">
+        末日生存潛行模擬 · 單手觸控最佳化
+      </div>
+      <h1 class="text-3xl font-black text-white tracking-tight leading-tight">
+        末日潛行：<span class="text-amber-500">餘燼求生</span>
+      </h1>
+      <p class="text-slate-400 text-sm mt-3 leading-relaxed">
+        病毒爆發後的廢棄街區遊蕩著人類變種的「喪屍怪」。在初期缺乏重武器的情況下，<span class="text-slate-200 font-semibold">正面交戰必死無疑</span>——唯有利用陰影、掩體與腳步控制才能活下去。
+      </p>
+    </div>
 
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) {
-            this.ctx = new AudioCtx();
-          }
-        }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
-      }
+    <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3 text-xs">
+      <div class="font-bold text-slate-200 text-sm mb-1">生存指南：</div>
+      <div class="flex items-start gap-2.5">
+        <span class="text-base">🕹️</span>
+        <div class="text-slate-300"><strong class="text-white">左半螢幕滑動：</strong>隨時呼出虛擬搖桿移動角色。</div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <span class="text-base">🤫</span>
+        <div class="text-slate-300"><strong class="text-sky-400">潛行模式：</strong>壓低腳步聲波紋，避免驚動聽覺敏銳的變種者。</div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <span class="text-base">🗑️</span>
+        <div class="text-slate-300"><strong class="text-emerald-400">掩體躲藏：</strong>靠近綠色垃圾箱或灌木叢點擊「躲藏」，只要沒被目擊進入，喪屍無法發現你。</div>
+      </div>
+      <div class="flex items-start gap-2.5">
+        <span class="text-base">🧟</span>
+        <div class="text-slate-300"><strong class="text-red-400">兩種變種喪屍：</strong>紅色為「巡邏者（視覺偵測）」；紫色為「聽覺獵手（對跑步聲極敏感）」。</div>
+      </div>
+    </div>
 
-      toggleMute() {
-        this.muted = !this.muted;
-        return this.muted;
-      }
+    <button id="btn-start" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-lg shadow-lg shadow-amber-950/50 tracking-wide">
+      潛入廢棄街區
+    </button>
+  </div>
 
-      playFootstep(isSprint, isSneak) {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const interval = isSprint ? 0.24 : (isSneak ? 0.55 : 0.38);
-        if (now - this.lastStepTime < interval) return;
-        this.lastStepTime = now;
+  <!-- 遊戲結束 / 過關結算 Overlay -->
+  <div id="screen-end" class="hidden absolute inset-0 bg-slate-950/92 backdrop-blur-md flex flex-col justify-center items-center p-6 text-center z-20">
+    <div id="end-icon" class="text-6xl mb-4">💀</div>
+    <h2 id="end-title" class="text-3xl font-black text-red-500 mb-2">你被變種喪屍撕碎了</h2>
+    <p id="end-desc" class="text-slate-300 text-sm max-w-xs leading-relaxed mb-6">
+      跑步聲波引來了附近的獵手，記住善用潛行與垃圾箱掩體。
+    </p>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl px-6 py-3 mb-8 flex gap-6">
+      <div>
+        <div class="text-xs text-slate-400">抵達區域</div>
+        <div id="end-stat-level" class="text-xl font-black text-amber-400">第 1 區</div>
+      </div>
+      <div class="w-[1px] bg-slate-800"></div>
+      <div>
+        <div class="text-xs text-slate-400">搜刮物資</div>
+        <div id="end-stat-supplies" class="text-xl font-black text-emerald-400">0</div>
+      </div>
+    </div>
+    <button id="btn-restart" class="btn-touch w-full max-w-xs py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg shadow-lg">
+      再次挑戰
+    </button>
+  </div>
+</div>
 
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(isSprint ? 115 : 85, now);
-        osc.frequency.exponentialRampToValueAtTime(35, now + 0.08);
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const wrapper = document.getElementById('game-wrapper');
 
-        const vol = isSprint ? 0.14 : (isSneak ? 0.025 : 0.06);
-        gain.gain.setValueAtTime(vol, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+  // UI Elements
+  const hud = document.getElementById('hud');
+  const controls = document.getElementById('controls');
+  const joystickHint = document.getElementById('joystick-hint');
+  const hudLevel = document.getElementById('hud-level');
+  const hudSupplies = document.getElementById('hud-supplies');
+  const hudStatus = document.getElementById('hud-status');
+  const hudStaminaText = document.getElementById('hud-stamina-text');
+  const hudStaminaBar = document.getElementById('hud-stamina-bar');
+  const extractBanner = document.getElementById('extract-banner');
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.09);
-      }
+  const btnAction = document.getElementById('btn-action');
+  const btnActionIcon = document.getElementById('btn-action-icon');
+  const btnActionLabel = document.getElementById('btn-action-label');
+  const btnSneak = document.getElementById('btn-sneak');
+  const btnSprint = document.getElementById('btn-sprint');
 
-      playHeartbeat(intensity) {
-        // intensity: 0 ~ 1
-        if (this.muted || !this.ctx || intensity <= 0.1) return;
-        const now = this.ctx.currentTime;
-        const beatInterval = Math.max(0.32, 0.9 - intensity * 0.55);
-        if (now - this.lastHeartbeatTime < beatInterval) return;
-        this.lastHeartbeatTime = now;
+  const screenStart = document.getElementById('screen-start');
+  const screenEnd = document.getElementById('screen-end');
+  const endIcon = document.getElementById('end-icon');
+  const endTitle = document.getElementById('end-title');
+  const endDesc = document.getElementById('end-desc');
+  const endStatLevel = document.getElementById('end-stat-level');
+  const endStatSupplies = document.getElementById('end-stat-supplies');
 
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(62, now);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.14);
+  // Game Constants & State
+  let width = 390;
+  let height = 844;
+  const WORLD_W = 1200;
+  const WORLD_H = 1600;
 
-        gain.gain.setValueAtTime(Math.min(0.22, intensity * 0.25), now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  let gameState = 'START'; // START, PLAYING, GAMEOVER, WIN
+  let level = 1;
+  let totalSuppliesCollected = 0;
 
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.16);
-      }
+  // Player
+  const player = {
+    x: 600,
+    y: 1450,
+    r: 14,
+    angle: -Math.PI / 2,
+    stamina: 100,
+    maxStamina: 100,
+    isSneaking: false,
+    isSprinting: false,
+    isHiding: false,
+    hidingSpot: null,
+    noiseRadius: 0,
+    stepTimer: 0
+  };
 
-      playScavenge() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((freq, idx) => {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(freq, now + idx * 0.07);
-          gain.gain.setValueAtTime(0.12, now + idx * 0.07);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.18);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start(now + idx * 0.07);
-          osc.stop(now + idx * 0.07 + 0.19);
-        });
-      }
+  // Camera
+  const camera = { x: 0, y: 0 };
 
-      playAlert() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(220, now);
-        osc.frequency.linearRampToValueAtTime(140, now + 0.28);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.3);
-      }
+  // Entities
+  let walls = [];
+  let hidingSpots = [];
+  let supplies = [];
+  let zombies = [];
+  let soundWaves = [];
+  let extractZone = { x: 600, y: 120, r: 45, active: false };
 
-      playHurt() {
-        if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(130, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.25);
-        gain.gain.setValueAtTime(0.25, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-        osc.connect(gain);
-        gain.connect(this.ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.26);
-      }
-    }
+  // Input (Virtual Joystick + Keyboard fallback)
+  const joystick = {
+    active: false,
+    touchId: null,
+    originX: 0,
+    originY: 0,
+    currX: 0,
+    currY: 0,
+    dx: 0,
+    dy: 0,
+    maxR: 48
+  };
+  const keys = {};
 
-    const sound = new SoundEngine();
+  function resize() {
+    const rect = wrapper.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    width = rect.width;
+    height = rect.height;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
 
-    // ==========================================
-    // 2. 遊戲核心狀態與常數設定
-    // ==========================================
-    const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const container = document.getElementById('canvas-container');
+  // Audio Synthesizer (Subtle heartbeat & alert cues via Web Audio API)
+  let audioCtx = null;
+  function playTone(freq, type, duration, vol = 0.08) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    } catch (e) {}
+  }
 
-    let width = 0;
-    let height = 0;
+  // Generate Level Map
+  function initLevel(lvl) {
+    walls = [];
+    hidingSpots = [];
+    supplies = [];
+    zombies = [];
+    soundWaves = [];
 
-    function resizeCanvas() {
-      const rect = container.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      width = rect.width;
-      height = rect.height;
-      canvas.width = width * dpr;
-      canvas.height = height * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resizeCanvas);
-    resizeCanvas();
+    player.x = WORLD_W / 2;
+    player.y = WORLD_H - 130;
+    player.angle = -Math.PI / 2;
+    player.stamina = 100;
+    player.isHiding = false;
+    player.hidingSpot = null;
+    player.isSprinting = false;
 
-    // 世界地圖尺寸 (大於螢幕，攝影機跟隨玩家)
-    const WORLD_W = 1200;
-    const WORLD_H = 1600;
-
-    const gameState = {
-      running: false,
-      zone: 1,
-      totalSupplies: 0,
-      zoneSupplies: 0,
-      requiredSupplies: 3,
-      startTime: 0,
-      elapsedSeconds: 0,
-      exitUnlocked: false,
-      floatingTexts: [],
-      soundRipples: [],
-      obstacles: [],
-      hidingSpots: [],
-      crates: [],
-      zombies: [],
-      exitZone: { x: 600, y: 120, r: 48 },
-      camera: { x: 0, y: 0 }
+    const targetSupplies = Math.min(2 + lvl, 6);
+    extractZone = {
+      x: WORLD_W / 2 + (Math.random() - 0.5) * 400,
+      y: 120,
+      r: 48,
+      active: false
     };
 
-    const player = {
-      x: 600,
-      y: 1420,
-      r: 15,
-      angle: -Math.PI / 2,
-      hp: 100,
-      maxHp: 100,
-      stamina: 100,
-      maxStamina: 100,
-      isSneaking: false,
-      isSprinting: false,
-      isHidden: false,
-      hiddenSpot: null,
-      noiseRadius: 0,
-      invulnTimer: 0,
-      scavengeProgress: 0,
-      scavengingCrate: null
-    };
+    // Border walls
+    const t = 30;
+    walls.push({ x: 0, y: 0, w: WORLD_W, h: t });
+    walls.push({ x: 0, y: WORLD_H - t, w: WORLD_W, h: t });
+    walls.push({ x: 0, y: 0, w: t, h: WORLD_H });
+    walls.push({ x: WORLD_W - t, y: 0, w: t, h: WORLD_H });
 
-    // 虛擬搖桿輸入狀態
-    const joystick = {
-      active: false,
-      touchId: null,
-      originX: 0,
-      originY: 0,
-      currX: 0,
-      currY: 0,
-      dx: 0,
-      dy: 0,
-      maxRadius: 48
-    };
+    // Ruined Buildings / Obstacles (Grid-based with wide alleys)
+    const cols = 3;
+    const rows = 4;
+    const cellW = (WORLD_W - 240) / cols;
+    const cellH = (WORLD_H - 360) / rows;
 
-    // 鍵盤支援 (方便電腦預覽測試)
-    const keys = {};
-    window.addEventListener('keydown', (e) => {
-      keys[e.key.toLowerCase()] = true;
-      if (e.key.toLowerCase() === 'c') toggleSneak();
-      if (e.key.toLowerCase() === 'e' || e.key === ' ') triggerInteract();
-    });
-    window.addEventListener('keyup', (e) => {
-      keys[e.key.toLowerCase()] = false;
-    });
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const bx = 120 + c * cellW + 30;
+        const by = 200 + r * cellH + 30;
+        const bw = cellW - 90;
+        const bh = cellH - 90;
 
-    // ==========================================
-    // 3. 關卡與地圖生成邏輯
-    // ==========================================
-    function generateLevel(zone) {
-      gameState.zone = zone;
-      gameState.zoneSupplies = 0;
-      gameState.requiredSupplies = Math.min(6, 2 + zone);
-      gameState.exitUnlocked = false;
-      gameState.soundRipples = [];
-      gameState.floatingTexts = [];
-      gameState.obstacles = [];
-      gameState.hidingSpots = [];
-      gameState.crates = [];
-      gameState.zombies = [];
-
-      // 玩家重生點 (南方安全巷口)
-      player.x = WORLD_W / 2;
-      player.y = WORLD_H - 150;
-      player.angle = -Math.PI / 2;
-      player.isHidden = false;
-      player.hiddenSpot = null;
-      player.scavengeProgress = 0;
-      player.scavengingCrate = null;
-      player.stamina = Math.min(player.maxStamina, player.stamina + 40);
-
-      // 撤離點 (北方大門)
-      gameState.exitZone = {
-        x: 250 + Math.random() * (WORLD_W - 500),
-        y: 130,
-        r: 46
-      };
-
-      // 生成廢墟建築與廢棄車輛 (不可穿越障礙物，可阻擋喪屍視線)
-      const buildingTemplates = [
-        { x: 120, y: 300, w: 240, h: 180, label: '廢棄超商' },
-        { x: 780, y: 260, w: 280, h: 200, label: '坍塌公寓' },
-        { x: 440, y: 540, w: 260, h: 150, label: '封鎖路障' },
-        { x: 100, y: 780, w: 220, h: 240, label: '舊修車廠' },
-        { x: 820, y: 760, w: 260, h: 220, label: '藥局廢墟' },
-        { x: 380, y: 1060, w: 280, h: 150, label: '翻覆貨車' },
-        // 廢棄汽車 (小型障礙)
-        { x: 660, y: 360, w: 75, h: 42, isCar: true },
-        { x: 340, y: 760, w: 45, h: 80, isCar: true },
-        { x: 730, y: 1120, w: 80, h: 44, isCar: true },
-        { x: 220, y: 1240, w: 75, h: 42, isCar: true }
-      ];
-      gameState.obstacles = buildingTemplates.map(b => ({ ...b }));
-
-      // 生成掩體躲藏點 (綠色垃圾箱 / 濃密灌木)
-      const hideLocations = [
-        { x: 390, y: 340, r: 26, type: 'dumpster' },
-        { x: 740, y: 500, r: 26, type: 'bush' },
-        { x: 180, y: 630, r: 28, type: 'dumpster' },
-        { x: 580, y: 820, r: 26, type: 'bush' },
-        { x: 960, y: 630, r: 26, type: 'dumpster' },
-        { x: 290, y: 1020, r: 26, type: 'bush' },
-        { x: 840, y: 1260, r: 28, type: 'dumpster' },
-        { x: 470, y: 1300, r: 25, type: 'bush' }
-      ];
-      gameState.hidingSpots = hideLocations;
-
-      // 生成物資箱 (比需求多 2 個方便路線規劃)
-      const crateLocations = [
-        { x: 180, y: 220, type: 'medkit', label: '醫療包' },
-        { x: 1020, y: 520, type: 'food', label: '軍用罐頭' },
-        { x: 560, y: 450, type: 'parts', label: '精密零件' },
-        { x: 160, y: 1080, type: 'food', label: '壓縮餅乾' },
-        { x: 960, y: 1040, type: 'medkit', label: '急救繃帶' },
-        { x: 560, y: 940, type: 'parts', label: '電池組' },
-        { x: 390, y: 210, type: 'food', label: '淨水錠' },
-        { x: 750, y: 680, type: 'parts', label: '廢鐵零件' }
-      ];
-      // 隨機挑選並打亂
-      const shuffled = crateLocations.sort(() => Math.random() - 0.5).slice(0, gameState.requiredSupplies + 2);
-      gameState.crates = shuffled.map(c => ({
-        ...c,
-        r: 18,
-        opened: false
-      }));
-
-      // 生成變種僵屍怪
-      const zombieCount = 5 + zone * 2;
-      const spawnZones = [
-        { x: 500, y: 250 }, { x: 250, y: 550 }, { x: 900, y: 550 },
-        { x: 550, y: 740 }, { x: 220, y: 950 }, { x: 880, y: 980 },
-        { x: 550, y: 1210 }, { x: 350, y: 420 }, { x: 760, y: 860 }
-      ];
-
-      for (let i = 0; i < zombieCount; i++) {
-        const sp = spawnZones[i % spawnZones.length];
-        // 每 3 隻生成 1 隻「聽覺獵手 (hunter)」
-        const isHunter = (i % 3 === 2);
-        const patrolAngle = Math.random() * Math.PI * 2;
-        const patrolDist = 110 + Math.random() * 90;
-
-        gameState.zombies.push({
-          x: sp.x + (Math.random() - 0.5) * 40,
-          y: sp.y + (Math.random() - 0.5) * 40,
-          startX: sp.x,
-          startY: sp.y,
-          targetX: sp.x + Math.cos(patrolAngle) * patrolDist,
-          targetY: sp.y + Math.sin(patrolAngle) * patrolDist,
-          r: isHunter ? 16 : 15,
-          type: isHunter ? 'hunter' : 'walker',
-          angle: patrolAngle,
-          speed: isHunter ? 68 : 54,
-          chaseSpeed: isHunter ? 175 + zone * 6 : 148 + zone * 5,
-          visionRange: isHunter ? 95 : 215,
-          visionAngle: isHunter ? Math.PI * 0.35 : Math.PI * 0.48,
-          hearingMult: isHunter ? 1.65 : 1.0,
-          state: 'patrol', // 'patrol' | 'investigate' | 'chase'
-          alertTimer: 0,
-          investigateX: 0,
-          investigateY: 0,
-          attackCooldown: 0
-        });
-      }
-
-      updateHUD();
-    }
-
-    // ==========================================
-    // 4. 觸控操作與按鈕互動
-    // ==========================================
-    const btnSneak = document.getElementById('btn-sneak');
-    const btnSprint = document.getElementById('btn-sprint');
-    const btnInteract = document.getElementById('btn-interact');
-    const btnMute = document.getElementById('btn-mute');
-
-    function toggleSneak() {
-      if (!gameState.running) return;
-      player.isSneaking = !player.isSneaking;
-      if (player.isSneaking) {
-        player.isSprinting = false;
-        btnSneak.classList.add('bg-sky-900/90', 'border-sky-400', 'btn-active');
-        btnSprint.classList.remove('bg-amber-900/90', 'border-amber-400', 'btn-active');
-      } else {
-        btnSneak.classList.remove('bg-sky-900/90', 'border-sky-400', 'btn-active');
-      }
-    }
-
-    btnSneak.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sound.init();
-      toggleSneak();
-    });
-
-    // 衝刺按鈕 (支援按住與放開)
-    const startSprint = (e) => {
-      e.stopPropagation();
-      sound.init();
-      if (!gameState.running || player.stamina < 10) return;
-      player.isSprinting = true;
-      player.isSneaking = false;
-      btnSneak.classList.remove('bg-sky-900/90', 'border-sky-400', 'btn-active');
-      btnSprint.classList.add('bg-amber-900/90', 'border-amber-400', 'btn-active');
-    };
-    const endSprint = (e) => {
-      if (e) e.stopPropagation();
-      player.isSprinting = false;
-      btnSprint.classList.remove('bg-amber-900/90', 'border-amber-400', 'btn-active');
-    };
-
-    btnSprint.addEventListener('touchstart', startSprint, { passive: true });
-    btnSprint.addEventListener('touchend', endSprint);
-    btnSprint.addEventListener('touchcancel', endSprint);
-    btnSprint.addEventListener('mousedown', startSprint);
-    window.addEventListener('mouseup', endSprint);
-
-    // 搜刮 / 躲藏互動按鈕
-    function triggerInteract() {
-      sound.init();
-      if (!gameState.running) return;
-
-      // 1. 如果目前正在躲藏，點擊則離開掩體
-      if (player.isHidden) {
-        player.isHidden = false;
-        player.hiddenSpot = null;
-        addFloatingText(player.x, player.y - 24, '離開掩體', '#9ca3af');
-        return;
-      }
-
-      // 2. 檢查附近是否有未開啟的物資箱
-      const nearCrate = gameState.crates.find(c => !c.opened && Math.hypot(player.x - c.x, player.y - c.y) <= c.r + player.r + 22);
-      if (nearCrate) {
-        nearCrate.opened = true;
-        gameState.zoneSupplies++;
-        gameState.totalSupplies++;
-        sound.playScavenge();
-
-        // 物資效果回饋
-        if (nearCrate.type === 'medkit') {
-          player.hp = Math.min(player.maxHp, player.hp + 30);
-          addFloatingText(nearCrate.x, nearCrate.y - 20, `+1 ${nearCrate.label} (生命+30)`, '#34d399');
-        } else if (nearCrate.type === 'food') {
-          player.stamina = Math.min(player.maxStamina, player.stamina + 45);
-          addFloatingText(nearCrate.x, nearCrate.y - 20, `+1 ${nearCrate.label} (體力+45)`, '#fbbf24');
+        // Create L-shaped or rectangular ruined wall segments
+        if ((r + c + lvl) % 2 === 0) {
+          walls.push({ x: bx, y: by, w: bw, h: 36 });
+          walls.push({ x: bx, y: by, w: 36, h: bh });
         } else {
-          addFloatingText(nearCrate.x, nearCrate.y - 20, `+1 ${nearCrate.label}`, '#60a5fa');
+          walls.push({ x: bx + bw - 36, y: by, w: 36, h: bh });
+          walls.push({ x: bx, y: by + bh - 36, w: bw, h: 36 });
         }
 
-        // 開箱產生輕微聲響
-        emitSoundRipple(nearCrate.x, nearCrate.y, 75, 'rgba(251, 191, 36, 0.45)');
-
-        if (gameState.zoneSupplies >= gameState.requiredSupplies && !gameState.exitUnlocked) {
-          gameState.exitUnlocked = true;
-          addFloatingText(player.x, player.y - 45, '✅ 撤離點已解鎖！前往北方出口', '#34d399');
-        }
-        updateHUD();
-        return;
+        // Add Hiding Spot (Dumpster / Thick Bush) near building
+        hidingSpots.push({
+          x: bx + bw / 2,
+          y: by + bh / 2,
+          r: 24,
+          type: (r + c) % 2 === 0 ? 'dumpster' : 'bush'
+        });
       }
-
-      // 3. 檢查附近是否有掩體可躲藏
-      const nearHide = gameState.hidingSpots.find(h => Math.hypot(player.x - h.x, player.y - h.y) <= h.r + player.r + 16);
-      if (nearHide) {
-        // 檢查是否正被喪屍緊盯追擊且距離過近
-        const spottedClose = gameState.zombies.some(z => z.state === 'chase' && Math.hypot(z.x - player.x, z.y - player.y) < 130);
-        if (spottedClose) {
-          addFloatingText(player.x, player.y - 25, '⚠️ 喪屍正在目擊你，無法躲藏！', '#f87171');
-          return;
-        }
-        player.isHidden = true;
-        player.hiddenSpot = nearHide;
-        player.x = nearHide.x;
-        player.y = nearHide.y;
-        player.isSprinting = false;
-        addFloatingText(player.x, player.y - 26, '🫥 已隱蔽於掩體中', '#34d399');
-        return;
-      }
-
-      addFloatingText(player.x, player.y - 22, '附近無可互動目標', '#9ca3af');
     }
 
-    btnInteract.addEventListener('click', (e) => {
-      e.stopPropagation();
-      triggerInteract();
-    });
+    // Extra hiding spots along main avenues
+    for (let i = 0; i < 5; i++) {
+      hidingSpots.push({
+        x: 180 + Math.random() * (WORLD_W - 360),
+        y: 300 + i * 240,
+        r: 24,
+        type: 'dumpster'
+      });
+    }
 
-    btnMute.addEventListener('click', (e) => {
-      e.stopPropagation();
-      sound.init();
-      const isMuted = sound.toggleMute();
-      btnMute.textContent = isMuted ? '🔇' : '🔊';
-    });
-
-    // 畫布觸控虛擬搖桿
-    canvas.addEventListener('touchstart', (e) => {
-      sound.init();
-      if (!gameState.running || joystick.active) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        const rect = canvas.getBoundingClientRect();
-        const tx = t.clientX - rect.left;
-        const ty = t.clientY - rect.top;
-        joystick.active = true;
-        joystick.touchId = t.identifier;
-        joystick.originX = tx;
-        joystick.originY = ty;
-        joystick.currX = tx;
-        joystick.currY = ty;
-        joystick.dx = 0;
-        joystick.dy = 0;
-        break;
+    // Spawn Supplies away from player start
+    let placed = 0;
+    let attempts = 0;
+    while (placed < targetSupplies && attempts < 200) {
+      attempts++;
+      const sx = 100 + Math.random() * (WORLD_W - 200);
+      const sy = 180 + Math.random() * (WORLD_H - 420);
+      if (!circleHitsWalls(sx, sy, 22)) {
+        supplies.push({
+          x: sx,
+          y: sy,
+          r: 14,
+          collected: false,
+          progress: 0
+        });
+        placed++;
       }
-    }, { passive: true });
+    }
 
-    canvas.addEventListener('touchmove', (e) => {
-      if (!joystick.active) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        const t = e.changedTouches[i];
-        if (t.identifier === joystick.touchId) {
-          const rect = canvas.getBoundingClientRect();
-          const tx = t.clientX - rect.left;
-          const ty = t.clientY - rect.top;
-          let vx = tx - joystick.originX;
-          let vy = ty - joystick.originY;
-          const dist = Math.hypot(vx, vy);
-          if (dist > joystick.maxRadius) {
-            vx = (vx / dist) * joystick.maxRadius;
-            vy = (vy / dist) * joystick.maxRadius;
-          }
-          joystick.currX = joystick.originX + vx;
-          joystick.currY = joystick.originY + vy;
-          joystick.dx = vx / joystick.maxRadius;
-          joystick.dy = vy / joystick.maxRadius;
+    // Spawn Zombies (Patrollers + Blind Listeners)
+    const zombieCount = 5 + lvl * 2;
+    for (let i = 0; i < zombieCount; i++) {
+      let zx, zy;
+      let valid = false;
+      for (let a = 0; a < 50; a++) {
+        zx = 100 + Math.random() * (WORLD_W - 200);
+        zy = 160 + Math.random() * (WORLD_H - 480);
+        if (!circleHitsWalls(zx, zy, 20) && Math.hypot(zx - player.x, zy - player.y) > 320) {
+          valid = true;
           break;
         }
       }
-    }, { passive: true });
+      if (!valid) continue;
 
-    const releaseJoystick = (e) => {
-      if (!joystick.active) return;
-      for (let i = 0; i < e.changedTouches.length; i++) {
-        if (e.changedTouches[i].identifier === joystick.touchId) {
-          joystick.active = false;
-          joystick.touchId = null;
-          joystick.dx = 0;
-          joystick.dy = 0;
-          break;
-        }
-      }
-    };
-    canvas.addEventListener('touchend', releaseJoystick);
-    canvas.addEventListener('touchcancel', releaseJoystick);
-
-    // ==========================================
-    // 5. 物理碰撞與視線遮擋輔助演算法
-    // ==========================================
-    function circleRectCollision(cx, cy, cr, rx, ry, rw, rh) {
-      const closestX = Math.max(rx, Math.min(cx, rx + rw));
-      const closestY = Math.max(ry, Math.min(cy, ry + rh));
-      const dx = cx - closestX;
-      const dy = cy - closestY;
-      const distSq = dx * dx + dy * dy;
-      if (distSq < cr * cr) {
-        const dist = Math.sqrt(distSq) || 0.001;
-        const overlap = cr - dist;
-        return {
-          hit: true,
-          nx: (dx / dist) * overlap,
-          ny: (dy / dist) * overlap
-        };
-      }
-      return { hit: false, nx: 0, ny: 0 };
+      const isListener = i % 3 === 2; // Every 3rd zombie is a blind, super-hearing Stalker
+      zombies.push({
+        x: zx,
+        y: zy,
+        r: 15,
+        angle: Math.random() * Math.PI * 2,
+        type: isListener ? 'listener' : 'walker',
+        state: 'PATROL', // PATROL, INVESTIGATE, CHASE
+        targetX: zx,
+        targetY: zy,
+        patrolTimer: 1 + Math.random() * 2,
+        alertLevel: 0, // 0 to 100
+        visionRange: isListener ? 55 : 195 + lvl * 8,
+        visionAngle: isListener ? Math.PI * 0.4 : Math.PI * 0.48,
+        hearingMult: isListener ? 1.85 : 1.0,
+        speedPatrol: isListener ? 55 : 65,
+        speedChase: isListener ? 175 : 155 + lvl * 5
+      });
     }
 
-    // 線段與矩形是否相交 (用於判斷牆壁/建築物阻擋喪屍視線)
-    function lineIntersectsRect(x1, y1, x2, y2, rx, ry, rw, rh) {
-      function lineIntersectsLine(ax, ay, bx, by, cx, cy, dx, dy) {
-        const ccw = (p1x, p1y, p2x, p2y, p3x, p3y) =>
-          (p3y - p1y) * (p2x - p1x) > (p2y - p1y) * (p3x - p1x);
-        return (
-          ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
-          ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy)
-        );
-      }
-      return (
-        lineIntersectsLine(x1, y1, x2, y2, rx, ry, rx + rw, ry) ||
-        lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry, rx + rw, ry + rh) ||
-        lineIntersectsLine(x1, y1, x2, y2, rx + rw, ry + rh, rx, ry + rh) ||
-        lineIntersectsLine(x1, y1, x2, y2, rx, ry + rh, rx, ry)
-      );
-    }
+    updateHUD();
+  }
 
-    function hasLineOfSight(x1, y1, x2, y2) {
-      for (let i = 0; i < gameState.obstacles.length; i++) {
-        const o = gameState.obstacles[i];
-        if (lineIntersectsRect(x1, y1, x2, y2, o.x, o.y, o.w, o.h)) {
+  // Geometry Helpers
+  function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(cx, rx + rw));
+    const closestY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return (dx * dx + dy * dy) < (cr * cr);
+  }
+
+  function circleHitsWalls(cx, cy, cr) {
+    for (let w of walls) {
+      if (circleRectCollide(cx, cy, cr, w.x, w.y, w.w, w.h)) return true;
+    }
+    return false;
+  }
+
+  // Raycast line-of-sight check against walls
+  function hasLineOfSight(x1, y1, x2, y2) {
+    const dist = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.ceil(dist / 14);
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const px = x1 + (x2 - x1) * t;
+      const py = y1 + (y2 - y1) * t;
+      for (let w of walls) {
+        if (px >= w.x && px <= w.x + w.w && py >= w.y && py <= w.y + w.h) {
           return false;
         }
       }
-      return true;
+    }
+    return true;
+  }
+
+  function normalizeAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  // Touch & Button Controls
+  canvas.addEventListener('touchstart', (e) => {
+    if (gameState !== 'PLAYING') return;
+    for (let touch of e.changedTouches) {
+      if (touch.clientX < window.innerWidth * 0.65 && joystick.touchId === null) {
+        const rect = canvas.getBoundingClientRect();
+        joystick.active = true;
+        joystick.touchId = touch.identifier;
+        joystick.originX = touch.clientX - rect.left;
+        joystick.originY = touch.clientY - rect.top;
+        joystick.currX = joystick.originX;
+        joystick.currY = joystick.originY;
+        joystick.dx = 0;
+        joystick.dy = 0;
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (gameState !== 'PLAYING') return;
+    e.preventDefault();
+    for (let touch of e.changedTouches) {
+      if (touch.identifier === joystick.touchId) {
+        const rect = canvas.getBoundingClientRect();
+        joystick.currX = touch.clientX - rect.left;
+        joystick.currY = touch.clientY - rect.top;
+        let vx = joystick.currX - joystick.originX;
+        let vy = joystick.currY - joystick.originY;
+        const dist = Math.hypot(vx, vy);
+        if (dist > joystick.maxR) {
+          vx = (vx / dist) * joystick.maxR;
+          vy = (vy / dist) * joystick.maxR;
+        }
+        joystick.dx = vx / joystick.maxR;
+        joystick.dy = vy / joystick.maxR;
+      }
+    }
+  }, { passive: false });
+
+  function endTouch(e) {
+    for (let touch of e.changedTouches) {
+      if (touch.identifier === joystick.touchId) {
+        joystick.active = false;
+        joystick.touchId = null;
+        joystick.dx = 0;
+        joystick.dy = 0;
+      }
+    }
+  }
+  canvas.addEventListener('touchend', endTouch);
+  canvas.addEventListener('touchcancel', endTouch);
+
+  // Keyboard fallback for PC testing
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = true;
+    if (e.code === 'KeyC') toggleSneak();
+    if (e.code === 'KeyE' || e.code === 'Space') triggerContextAction();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = false;
+  });
+
+  // UI Buttons
+  function toggleSneak() {
+    if (player.isHiding) return;
+    player.isSneaking = !player.isSneaking;
+    if (player.isSneaking) player.isSprinting = false;
+    updateSneakButton();
+  }
+
+  function updateSneakButton() {
+    if (player.isSneaking) {
+      btnSneak.classList.add('bg-sky-600', 'text-white', 'border-sky-300');
+      btnSneak.classList.remove('bg-slate-900/90', 'text-sky-300', 'border-sky-500/50');
+    } else {
+      btnSneak.classList.remove('bg-sky-600', 'text-white', 'border-sky-300');
+      btnSneak.classList.add('bg-slate-900/90', 'text-sky-300', 'border-sky-500/50');
+    }
+  }
+
+  btnSneak.addEventListener('click', toggleSneak);
+
+  btnSprint.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (!player.isHiding && player.stamina > 10) {
+      player.isSprinting = true;
+      player.isSneaking = false;
+      updateSneakButton();
+    }
+  });
+  btnSprint.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    player.isSprinting = false;
+  });
+  btnSprint.addEventListener('mousedown', () => {
+    if (!player.isHiding && player.stamina > 10) {
+      player.isSprinting = true;
+      player.isSneaking = false;
+      updateSneakButton();
+    }
+  });
+  btnSprint.addEventListener('mouseup', () => { player.isSprinting = false; });
+
+  // Context Action (Hide / Unhide / Scavenge)
+  let nearbyHidingSpot = null;
+  let nearbySupply = null;
+
+  function triggerContextAction() {
+    if (gameState !== 'PLAYING') return;
+
+    if (player.isHiding) {
+      player.isHiding = false;
+      player.hidingSpot = null;
+      playTone(320, 'sine', 0.12);
+      return;
     }
 
-    function resolveWorldCollisions(entity) {
-      entity.x = Math.max(entity.r + 12, Math.min(WORLD_W - entity.r - 12, entity.x));
-      entity.y = Math.max(entity.r + 12, Math.min(WORLD_H - entity.r - 12, entity.y));
-      for (const obs of gameState.obstacles) {
-        const res = circleRectCollision(entity.x, entity.y, entity.r, obs.x, obs.y, obs.w, obs.h);
-        if (res.hit) {
-          entity.x += res.nx;
-          entity.y += res.ny;
+    if (nearbySupply && !nearbySupply.collected) {
+      nearbySupply.collected = true;
+      totalSuppliesCollected++;
+      playTone(620, 'triangle', 0.15, 0.12);
+      setTimeout(() => playTone(880, 'triangle', 0.2, 0.12), 90);
+      // Slight scavenge sound
+      soundWaves.push({ x: player.x, y: player.y, r: 10, maxR: 85, alpha: 0.7, color: '250, 204, 21' });
+      checkSuppliesComplete();
+      updateHUD();
+      return;
+    }
+
+    if (nearbyHidingSpot) {
+      player.isHiding = true;
+      player.hidingSpot = nearbyHidingSpot;
+      player.x = nearbyHidingSpot.x;
+      player.y = nearbyHidingSpot.y;
+      player.isSprinting = false;
+      playTone(220, 'sine', 0.15);
+    }
+  }
+
+  btnAction.addEventListener('click', triggerContextAction);
+
+  function checkSuppliesComplete() {
+    const remaining = supplies.filter(s => !s.collected).length;
+    if (remaining === 0 && !extractZone.active) {
+      extractZone.active = true;
+      extractBanner.classList.remove('hidden');
+      playTone(523, 'sine', 0.2, 0.15);
+      setTimeout(() => playTone(659, 'sine', 0.2, 0.15), 140);
+      setTimeout(() => playTone(784, 'sine', 0.35, 0.15), 280);
+    }
+  }
+
+  function updateHUD() {
+    const collectedCount = supplies.filter(s => s.collected).length;
+    hudLevel.textContent = `第 ${level} 區`;
+    hudSupplies.textContent = `${collectedCount} / ${supplies.length}`;
+    if (extractZone.active) {
+      extractBanner.classList.remove('hidden');
+    } else {
+      extractBanner.classList.add('hidden');
+    }
+  }
+
+  // Start & Restart
+  function startGame() {
+    level = 1;
+    totalSuppliesCollected = 0;
+    gameState = 'PLAYING';
+    screenStart.classList.add('hidden');
+    screenEnd.classList.add('hidden');
+    hud.classList.remove('hidden');
+    controls.classList.remove('hidden');
+    joystickHint.classList.remove('hidden');
+    initLevel(level);
+  }
+
+  btnStart.addEventListener('click', startGame);
+  btnRestart.addEventListener('click', startGame);
+
+  function triggerGameOver() {
+    gameState = 'GAMEOVER';
+    playTone(130, 'sawtooth', 0.45, 0.18);
+    hud.classList.add('hidden');
+    controls.classList.add('hidden');
+    joystickHint.classList.add('hidden');
+    screenEnd.classList.remove('hidden');
+    endIcon.textContent = '🧟';
+    endTitle.textContent = '你被變種喪屍包圍了';
+    endTitle.className = 'text-3xl font-black text-red-500 mb-2';
+    endDesc.textContent = '在末日初期切勿與喪屍硬碰硬，善用潛行降低腳步聲，或在被發現前躲進垃圾箱與灌木叢。';
+    endStatLevel.textContent = `第 ${level} 區`;
+    endStatSupplies.textContent = totalSuppliesCollected;
+  }
+
+  function triggerLevelClear() {
+    level++;
+    playTone(587, 'triangle', 0.18, 0.14);
+    setTimeout(() => playTone(880, 'triangle', 0.3, 0.14), 150);
+    initLevel(level);
+  }
+
+  // Main Update Loop
+  let lastTime = performance.now();
+  function update(dt) {
+    if (gameState !== 'PLAYING') return;
+
+    // 1. Movement Vector
+    let mx = joystick.dx;
+    let my = joystick.dy;
+
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) {
+      mx /= mag;
+      my /= mag;
+    }
+
+    // Exit hiding if player moves joystick strongly
+    if (player.isHiding && mag > 0.35) {
+      player.isHiding = false;
+      player.hidingSpot = null;
+    }
+
+    // Stamina & Speed
+    let speed = 115;
+    let noiseMax = 95;
+    let statusLabel = '步行移動';
+    let statusColor = 'text-slate-300';
+
+    if (player.isHiding) {
+      speed = 0;
+      noiseMax = 0;
+      statusLabel = '掩體隱蔽中';
+      statusColor = 'text-emerald-400';
+      player.stamina = Math.min(player.maxStamina, player.stamina + 22 * dt);
+    } else if (player.isSprinting && mag > 0.1 && player.stamina > 0) {
+      speed = 205;
+      noiseMax = 210;
+      statusLabel = '全速衝刺 (高噪音)';
+      statusColor = 'text-amber-400';
+      player.stamina = Math.max(0, player.stamina - 32 * dt);
+      if (player.stamina <= 1) player.isSprinting = false;
+    } else if (player.isSneaking) {
+      speed = 62;
+      noiseMax = 28;
+      statusLabel = '靜音潛行';
+      statusColor = 'text-sky-400';
+      player.stamina = Math.min(player.maxStamina, player.stamina + 14 * dt);
+    } else {
+      player.stamina = Math.min(player.maxStamina, player.stamina + 16 * dt);
+    }
+
+    hudStatus.textContent = statusLabel;
+    hudStatus.className = `font-medium ${statusColor}`;
+    hudStaminaText.textContent = `${Math.round(player.stamina)}%`;
+    hudStaminaBar.style.width = `${player.stamina}%`;
+
+    // Apply Movement with Wall Sliding
+    if (!player.isHiding && mag > 0.05) {
+      player.angle = Math.atan2(my, mx);
+      const nx = player.x + mx * speed * dt;
+      const ny = player.y + my * speed * dt;
+
+      if (!circleHitsWalls(nx, player.y, player.r)) player.x = nx;
+      if (!circleHitsWalls(player.x, ny, player.r)) player.y = ny;
+
+      // Footstep Sound Wave Emitter
+      player.stepTimer -= dt * (speed / 100);
+      if (player.stepTimer <= 0) {
+        player.stepTimer = player.isSneaking ? 0.55 : (player.isSprinting ? 0.24 : 0.38);
+        if (noiseMax > 30) {
+          soundWaves.push({
+            x: player.x,
+            y: player.y,
+            r: 8,
+            maxR: noiseMax,
+            alpha: player.isSprinting ? 0.75 : 0.4,
+            color: player.isSprinting ? '251, 191, 36' : '148, 163, 184'
+          });
         }
       }
     }
 
-    function emitSoundRipple(x, y, maxR, color = 'rgba(255, 255, 255, 0.35)') {
-      gameState.soundRipples.push({
-        x,
-        y,
-        r: 12,
-        maxR,
-        alpha: 0.75,
-        color
-      });
+    // Update Sound Waves
+    for (let i = soundWaves.length - 1; i >= 0; i--) {
+      const sw = soundWaves[i];
+      sw.r += 240 * dt;
+      sw.alpha -= 1.1 * dt;
+      if (sw.r >= sw.maxR || sw.alpha <= 0) {
+        soundWaves.splice(i, 1);
+      }
     }
 
-    function addFloatingText(x, y, text, color = '#ffffff') {
-      gameState.floatingTexts.push({
-        x,
-        y,
-        text,
-        color,
-        life: 1.5
-      });
+    // Check Nearby Interactables
+    nearbySupply = null;
+    for (let s of supplies) {
+      if (!s.collected && Math.hypot(player.x - s.x, player.y - s.y) < 38) {
+        nearbySupply = s;
+        break;
+      }
     }
 
-    // ==========================================
-    // 6. 遊戲主迴圈更新邏輯
-    // ==========================================
-    let rippleCooldown = 0;
+    nearbyHidingSpot = null;
+    for (let h of hidingSpots) {
+      if (Math.hypot(player.x - h.x, player.y - h.y) < 38) {
+        nearbyHidingSpot = h;
+        break;
+      }
+    }
 
-    function update(dt) {
-      if (!gameState.running) return;
+    // Update Context Action Button Visuals
+    if (player.isHiding) {
+      btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-emerald-600 border-2 border-emerald-300 text-white flex flex-col items-center justify-center shadow-xl';
+      btnActionIcon.textContent = '🚪';
+      btnActionLabel.textContent = '離開掩體';
+    } else if (nearbySupply) {
+      btnAction.className = 'btn-touch pulse-ring w-20 h-20 rounded-full bg-amber-500 border-2 border-amber-200 text-slate-950 flex flex-col items-center justify-center shadow-xl';
+      btnActionIcon.textContent = '🎒';
+      btnActionLabel.textContent = '搜刮物資';
+    } else if (nearbyHidingSpot) {
+      btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-emerald-700/90 border-2 border-emerald-400 text-white flex flex-col items-center justify-center shadow-xl';
+      btnActionIcon.textContent = '🗑️';
+      btnActionLabel.textContent = '躲入掩體';
+    } else {
+      btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-slate-800/70 border-2 border-slate-700/70 text-slate-500 flex flex-col items-center justify-center shadow-lg';
+      btnActionIcon.textContent = '👁️';
+      btnActionLabel.textContent = '無互動';
+    }
 
-      gameState.elapsedSeconds = Math.floor((performance.now() - gameState.startTime) / 1000);
-      if (player.invulnTimer > 0) player.invulnTimer -= dt;
+    // Check Extraction Zone
+    if (extractZone.active && !player.isHiding) {
+      if (Math.hypot(player.x - extractZone.x, player.y - extractZone.y) < extractZone.r) {
+        triggerLevelClear();
+        return;
+      }
+    }
 
-      // 取得移動向量 (支援觸控搖桿 + 鍵盤 WASD/方向鍵)
-      let moveX = joystick.dx;
-      let moveY = joystick.dy;
-      if (keys['w'] || keys['arrowup']) moveY -= 1;
-      if (keys['s'] || keys['arrowdown']) moveY += 1;
-      if (keys['a'] || keys['arrowleft']) moveX -= 1;
-      if (keys['d'] || keys['arrowright']) moveX += 1;
+    // Update Zombies AI
+    const currentNoiseRadius = (!player.isHiding && mag > 0.05) ? noiseMax : 0;
 
-      const mag = Math.hypot(moveX, moveY);
-      if (mag > 1) {
-        moveX /= mag;
-        moveY /= mag;
+    for (let z of zombies) {
+      const distToPlayer = Math.hypot(player.x - z.x, player.y - z.y);
+      const angleToPlayer = Math.atan2(player.y - z.y, player.x - z.x);
+      const angleDiff = Math.abs(normalizeAngle(angleToPlayer - z.angle));
+
+      let canSeePlayer = false;
+      if (!player.isHiding && distToPlayer < z.visionRange && angleDiff < z.visionAngle / 2) {
+        if (hasLineOfSight(z.x, z.y, player.x, player.y)) {
+          canSeePlayer = true;
+        }
       }
 
-      const isMoving = mag > 0.12;
-
-      // 若玩家正在躲藏且嘗試移動，自動離開掩體
-      if (player.isHidden && isMoving) {
-        player.isHidden = false;
-        player.hiddenSpot = null;
+      let canHearPlayer = false;
+      if (currentNoiseRadius > 0 && distToPlayer < currentNoiseRadius * z.hearingMult) {
+        canHearPlayer = true;
       }
 
-      // 衝刺與體力消耗計算
-      const shiftSprint = keys['shift'];
-      const activeSprint = (player.isSprinting || shiftSprint) && isMoving && player.stamina > 2 && !player.isHidden;
-
-      if (activeSprint) {
-        player.stamina = Math.max(0, player.stamina - 28 * dt);
-        if (player.stamina <= 1) {
-          endSprint();
+      // State Transitions
+      if (canSeePlayer) {
+        z.alertLevel = Math.min(100, z.alertLevel + 260 * dt);
+        z.targetX = player.x;
+        z.targetY = player.y;
+        if (z.alertLevel >= 65 && z.state !== 'CHASE') {
+          z.state = 'CHASE';
+          playTone(260, 'sawtooth', 0.18, 0.1);
+        }
+      } else if (canHearPlayer) {
+        z.alertLevel = Math.min(100, z.alertLevel + 140 * dt);
+        z.targetX = player.x;
+        z.targetY = player.y;
+        if (z.state === 'PATROL' && z.alertLevel >= 40) {
+          z.state = 'INVESTIGATE';
         }
       } else {
-        const regenRate = player.isHidden ? 24 : (isMoving ? 10 : 18);
-        player.stamina = Math.min(player.maxStamina, player.stamina + regenRate * dt);
+        z.alertLevel = Math.max(0, z.alertLevel - 28 * dt);
+        if (z.alertLevel === 0 && z.state !== 'PATROL') {
+          z.state = 'PATROL';
+        }
       }
 
-      // 計算移動速度與噪音半徑
-      let speed = 128; // 正常步行
-      let targetNoise = 0;
-
-      if (player.isHidden) {
-        speed = 0;
-        targetNoise = 0;
-      } else if (isMoving) {
-        if (activeSprint) {
-          speed = 215;
-          targetNoise = 235;
-        } else if (player.isSneaking) {
-          speed = 72;
-          targetNoise = 42;
-        } else {
-          speed = 128;
-          targetNoise = 125;
+      // Zombie Movement by State
+      let moveSpeed = z.speedPatrol;
+      if (z.state === 'CHASE') {
+        moveSpeed = z.speedChase;
+        if (!player.isHiding && hasLineOfSight(z.x, z.y, player.x, player.y)) {
+          z.targetX = player.x;
+          z.targetY = player.y;
         }
+      } else if (z.state === 'INVESTIGATE') {
+        moveSpeed = z.speedPatrol * 1.45;
       } else {
-        targetNoise = 0;
-      }
-
-      player.noiseRadius += (targetNoise - player.noiseRadius) * Math.min(1, dt * 10);
-
-      if (isMoving && !player.isHidden) {
-        player.x += moveX * speed * dt;
-        player.y += moveY * speed * dt;
-        player.angle = Math.atan2(moveY, moveX);
-        resolveWorldCollisions(player);
-
-        sound.playFootstep(activeSprint, player.isSneaking);
-
-        // 定期釋放視覺腳步聲波紋
-        rippleCooldown -= dt;
-        if (rippleCooldown <= 0) {
-          rippleCooldown = activeSprint ? 0.25 : (player.isSneaking ? 0.65 : 0.42);
-          const rippleColor = activeSprint
-            ? 'rgba(251, 146, 60, 0.55)'
-            : (player.isSneaking ? 'rgba(56, 189, 248, 0.35)' : 'rgba(255, 255, 255, 0.35)');
-          emitSoundRipple(player.x, player.y, targetNoise, rippleColor);
+        // Patrol wandering
+        z.patrolTimer -= dt;
+        if (z.patrolTimer <= 0 || Math.hypot(z.targetX - z.x, z.targetY - z.y) < 20) {
+          z.patrolTimer = 2 + Math.random() * 3;
+          const randAngle = z.angle + (Math.random() - 0.5) * Math.PI * 1.5;
+          z.targetX = Math.max(60, Math.min(WORLD_W - 60, z.x + Math.cos(randAngle) * 180));
+          z.targetY = Math.max(60, Math.min(WORLD_H - 60, z.y + Math.sin(randAngle) * 180));
         }
       }
 
-      // 檢查是否抵達撤離點
-      if (gameState.exitUnlocked) {
-        const distToExit = Math.hypot(player.x - gameState.exitZone.x, player.y - gameState.exitZone.y);
-        if (distToExit <= gameState.exitZone.r) {
-          handleStageClear();
-          return;
-        }
-      }
+      const moveAngle = Math.atan2(z.targetY - z.y, z.targetX - z.x);
+      // Smooth rotation
+      const diff = normalizeAngle(moveAngle - z.angle);
+      z.angle += Math.sign(diff) * Math.min(Math.abs(diff), 4.5 * dt);
 
-      // 更新聲波擴散動畫
-      for (let i = gameState.soundRipples.length - 1; i >= 0; i--) {
-        const rp = gameState.soundRipples[i];
-        rp.r += (rp.maxR - rp.r) * Math.min(1, dt * 4.5) + 35 * dt;
-        rp.alpha -= dt * 1.15;
-        if (rp.alpha <= 0 || rp.r >= rp.maxR) {
-          gameState.soundRipples.splice(i, 1);
-        }
-      }
+      const zxNext = z.x + Math.cos(z.angle) * moveSpeed * dt;
+      const zyNext = z.y + Math.sin(z.angle) * moveSpeed * dt;
 
-      // 更新浮動提示文字
-      for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
-        const ft = gameState.floatingTexts[i];
-        ft.y -= 24 * dt;
-        ft.life -= dt;
-        if (ft.life <= 0) {
-          gameState.floatingTexts.splice(i, 1);
-        }
-      }
-
-      // 更新變種僵屍 AI
-      let closestZombieDist = 999;
-      let anyChasing = false;
-
-      for (const z of gameState.zombies) {
-        if (z.attackCooldown > 0) z.attackCooldown -= dt;
-
-        const dx = player.x - z.x;
-        const dy = player.y - z.y;
-        const distToPlayer = Math.hypot(dx, dy);
-        if (distToPlayer < closestZombieDist) closestZombieDist = distToPlayer;
-
-        // 1. 視覺偵測判定 (玩家未躲藏時)
-        let canSeePlayer = false;
-        if (!player.isHidden && distToPlayer <= z.visionRange) {
-          const angleToPlayer = Math.atan2(dy, dx);
-          let angleDiff = angleToPlayer - z.angle;
-          while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-          while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-
-          if (Math.abs(angleDiff) <= z.visionAngle * 0.5) {
-            if (hasLineOfSight(z.x, z.y, player.x, player.y)) {
-              canSeePlayer = true;
-            }
-          }
-        }
-
-        // 2. 聽覺偵測判定 (聲波半徑 * 喪屍聽力倍率)
-        const effectiveHearingDist = player.noiseRadius * z.hearingMult;
-        const canHearPlayer = !player.isHidden && effectiveHearingDist > 20 && distToPlayer <= effectiveHearingDist;
-
-        if (canSeePlayer) {
-          if (z.state !== 'chase') {
-            sound.playAlert();
-            addFloatingText(z.x, z.y - 24, '❗ 發現目標', '#f87171');
-          }
-          z.state = 'chase';
-          z.alertTimer = 4.2;
-          z.investigateX = player.x;
-          z.investigateY = player.y;
-        } else if (canHearPlayer && z.state !== 'chase') {
-          if (z.state === 'patrol') {
-            addFloatingText(z.x, z.y - 22, '❓ 聽到聲響', '#fbbf24');
-          }
-          z.state = 'investigate';
-          z.alertTimer = 3.5;
-          z.investigateX = player.x;
-          z.investigateY = player.y;
-        }
-
-        // 執行 AI 狀態行為
-        if (z.state === 'chase') {
-          anyChasing = true;
-          z.alertTimer -= dt;
-          if (z.alertTimer <= 0 || player.isHidden) {
-            z.state = 'investigate';
-            z.alertTimer = 2.5;
-          } else {
-            const targetAngle = Math.atan2(player.y - z.y, player.x - z.x);
-            z.angle = targetAngle;
-            z.x += Math.cos(z.angle) * z.chaseSpeed * dt;
-            z.y += Math.sin(z.angle) * z.chaseSpeed * dt;
-          }
-        } else if (z.state === 'investigate') {
-          z.alertTimer -= dt;
-          const idx = z.investigateX - z.x;
-          const idy = z.investigateY - z.y;
-          const idist = Math.hypot(idx, idy);
-          if (idist > 14) {
-            z.angle = Math.atan2(idy, idx);
-            z.x += Math.cos(z.angle) * (z.speed * 1.45) * dt;
-            z.y += Math.sin(z.angle) * (z.speed * 1.45) * dt;
-          } else {
-            // 到達聲源點左右張望
-            z.angle += Math.sin(performance.now() * 0.006) * 2.2 * dt;
-          }
-          if (z.alertTimer <= 0) {
-            z.state = 'patrol';
-          }
-        } else {
-          // 巡邏狀態
-          const pdx = z.targetX - z.x;
-          const pdy = z.targetY - z.y;
-          const pdist = Math.hypot(pdx, pdy);
-          if (pdist < 16) {
-            // 交換起終點往返巡邏
-            const tx = z.startX;
-            const ty = z.startY;
-            z.startX = z.targetX;
-            z.startY = z.targetY;
-            z.targetX = tx;
-            z.targetY = ty;
-          } else {
-            z.angle = Math.atan2(pdy, pdx);
-            z.x += Math.cos(z.angle) * z.speed * dt;
-            z.y += Math.sin(z.angle) * z.speed * dt;
-          }
-        }
-
-        resolveWorldCollisions(z);
-
-        // 喪屍近戰抓傷判定
-        if (!player.isHidden && distToPlayer <= player.r + z.r + 4 && z.attackCooldown <= 0) {
-          z.attackCooldown = 1.1;
-          if (player.invulnTimer <= 0) {
-            player.hp = Math.max(0, player.hp - 40);
-            player.invulnTimer = 0.9;
-            sound.playHurt();
-            addFloatingText(player.x, player.y - 28, '-40 遭變種者撕咬！', '#ef4444');
-            if (player.hp <= 0) {
-              handleGameOver();
-              return;
-            }
-          }
-        }
-      }
-
-      // 靠近喪屍時播放緊張心跳聲
-      if (closestZombieDist < 240) {
-        const panicIntensity = 1 - (closestZombieDist / 240);
-        sound.playHeartbeat(panicIntensity);
-      }
-
-      // 更新攝影機平滑跟隨玩家
-      const targetCamX = Math.max(0, Math.min(WORLD_W - width, player.x - width / 2));
-      const targetCamY = Math.max(0, Math.min(WORLD_H - height, player.y - height / 2));
-      gameState.camera.x += (targetCamX - gameState.camera.x) * Math.min(1, dt * 8);
-      gameState.camera.y += (targetCamY - gameState.camera.y) * Math.min(1, dt * 8);
-
-      updateHUD(anyChasing, activeSprint);
-    }
-
-    // ==========================================
-    // 7. HUD 與畫面渲染
-    // ==========================================
-    function updateHUD(anyChasing = false, activeSprint = false) {
-      document.getElementById('zone-badge').textContent = `第 ${gameState.zone} 區`;
-      document.getElementById('supply-count').textContent = `${gameState.zoneSupplies} / ${gameState.requiredSupplies}`;
-
-      const exitEl = document.getElementById('exit-status');
-      if (gameState.exitUnlocked) {
-        exitEl.textContent = '🟢 撤離點已開啟';
-        exitEl.className = 'text-xs font-bold px-2.5 py-1.5 rounded-xl bg-emerald-950/90 border border-emerald-500/70 text-emerald-300 animate-pulse';
+      let hitWall = false;
+      if (!circleHitsWalls(zxNext, z.y, z.r)) {
+        z.x = zxNext;
       } else {
-        exitEl.textContent = `還差 ${gameState.requiredSupplies - gameState.zoneSupplies} 件物資`;
-        exitEl.className = 'text-xs font-medium px-2.5 py-1.5 rounded-xl bg-zinc-900/90 border border-zinc-700/70 text-zinc-400';
+        hitWall = true;
+      }
+      if (!circleHitsWalls(z.x, zyNext, z.r)) {
+        z.y = zyNext;
+      } else {
+        hitWall = true;
       }
 
-      document.getElementById('hp-text').textContent = Math.ceil(player.hp);
-      document.getElementById('hp-bar').style.width = `${(player.hp / player.maxHp) * 100}%`;
-
-      document.getElementById('stamina-text').textContent = Math.ceil(player.stamina);
-      document.getElementById('stamina-bar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
-
-      const noisePct = Math.min(100, Math.round((player.noiseRadius / 235) * 100));
-      document.getElementById('noise-bar').style.width = `${Math.max(6, noisePct)}%`;
-      const noiseLabel = document.getElementById('noise-label');
-      if (noisePct === 0) noiseLabel.textContent = '無聲';
-      else if (noisePct <= 25) noiseLabel.textContent = '極低';
-      else if (noisePct <= 60) noiseLabel.textContent = '中等';
-      else noiseLabel.textContent = '危險高音';
-
-      // 頂部狀態膠囊
-      const pill = document.getElementById('status-pill');
-      if (anyChasing) {
-        pill.textContent = '🚨 遭變種者追擊中！快尋找掩體或擺脫視線';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-rose-950/95 border border-rose-500 text-rose-200 shadow-lg';
-      } else if (player.isHidden) {
-        pill.textContent = '🫥 掩體隱蔽中（喪屍無法看見你）';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-emerald-950/95 border border-emerald-500 text-emerald-200 shadow-lg';
-      } else if (activeSprint) {
-        pill.textContent = '💨 全速衝刺中（腳步聲波極大）';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-amber-950/95 border border-amber-500 text-amber-200 shadow-lg';
-      } else if (player.isSneaking) {
-        pill.textContent = '🤫 蹲伏潛行中（腳步聲大幅降低）';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-sky-950/95 border border-sky-500 text-sky-200 shadow-lg';
-      } else {
-        pill.textContent = '🚶 廢墟探索中';
-        pill.className = 'px-3 py-1 rounded-full text-xs font-bold tracking-wide bg-zinc-900/90 border border-zinc-700 text-zinc-300 shadow-lg';
+      if (hitWall && z.state === 'PATROL') {
+        z.angle += Math.PI * 0.6;
+        z.patrolTimer = 0.5;
       }
 
-      // 動態切換右側互動按鈕提示
-      const nearCrate = gameState.crates.some(c => !c.opened && Math.hypot(player.x - c.x, player.y - c.y) <= c.r + player.r + 22);
-      const nearHide = gameState.hidingSpots.some(h => Math.hypot(player.x - h.x, player.y - h.y) <= h.r + player.r + 16);
-      const interactIcon = document.getElementById('interact-icon');
-      const interactText = document.getElementById('interact-text');
-
-      if (player.isHidden) {
-        interactIcon.textContent = '👀';
-        interactText.textContent = '離開掩體';
-      } else if (nearCrate) {
-        interactIcon.textContent = '📦';
-        interactText.textContent = '立即搜刮';
-      } else if (nearHide) {
-        interactIcon.textContent = '🗑️';
-        interactText.textContent = '躲入掩體';
-      } else {
-        interactIcon.textContent = '🎒';
-        interactText.textContent = '搜刮/躲藏';
+      // Check Catch Player
+      if (!player.isHiding && Math.hypot(player.x - z.x, player.y - z.y) < player.r + z.r - 2) {
+        triggerGameOver();
+        return;
       }
     }
 
-    function draw() {
-      ctx.clearRect(0, 0, width, height);
-      ctx.save();
-      ctx.translate(-gameState.camera.x, -gameState.camera.y);
+    // Update Camera smoothly centered on player
+    camera.x = Math.max(0, Math.min(WORLD_W - width, player.x - width / 2));
+    camera.y = Math.max(0, Math.min(WORLD_H - height, player.y - height / 2));
+  }
 
-      // 1. 繪製廢墟柏油路面背景與網格裂紋
-      ctx.fillStyle = '#14171d';
-      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+  // Render Loop
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
 
-      ctx.strokeStyle = '#1d222b';
-      ctx.lineWidth = 1;
-      const gridSize = 80;
-      for (let x = 0; x <= WORLD_W; x += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, WORLD_H);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= WORLD_H; y += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(WORLD_W, y);
-        ctx.stroke();
-      }
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
 
-      // 繪製世界邊界圍牆
-      ctx.strokeStyle = '#3f3f46';
-      ctx.lineWidth = 12;
-      ctx.strokeRect(6, 6, WORLD_W - 12, WORLD_H - 12);
+    // 1. Asphalt Ground & Grid
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      // 2. 繪製北方撤離點
-      const ex = gameState.exitZone;
-      ctx.save();
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    const gridSize = 80;
+    for (let x = 0; x <= WORLD_W; x += gridSize) {
       ctx.beginPath();
-      ctx.arc(ex.x, ex.y, ex.r, 0, Math.PI * 2);
-      ctx.fillStyle = gameState.exitUnlocked ? 'rgba(16, 185, 129, 0.22)' : 'rgba(113, 113, 122, 0.15)';
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.setLineDash([8, 6]);
-      ctx.strokeStyle = gameState.exitUnlocked ? '#10b981' : '#52525b';
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, WORLD_H);
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.fillStyle = gameState.exitUnlocked ? '#6ee7b7' : '#a1a1aa';
-      ctx.font = 'bold 13px "Noto Sans TC"';
-      ctx.textAlign = 'center';
-      ctx.fillText(gameState.exitUnlocked ? '🚁 撤離安全點' : '🔒 撤離點(未解鎖)', ex.x, ex.y + 4);
-      ctx.restore();
+    }
+    for (let y = 0; y <= WORLD_H; y += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(WORLD_W, y);
+      ctx.stroke();
+    }
 
-      // 3. 繪製掩體躲藏點 (綠色垃圾箱 / 灌木)
-      for (const h of gameState.hidingSpots) {
-        ctx.save();
+    // 2. Extraction Zone
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(extractZone.x, extractZone.y, extractZone.r, 0, Math.PI * 2);
+    if (extractZone.active) {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 3;
+    } else {
+      ctx.fillStyle = 'rgba(71, 85, 105, 0.15)';
+      ctx.strokeStyle = '#475569';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
+    }
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = extractZone.active ? '#34d399' : '#64748b';
+    ctx.font = 'bold 12px "Noto Sans TC"';
+    ctx.textAlign = 'center';
+    ctx.fillText(extractZone.active ? '撤離點 (已啟動)' : '撤離點 (需先搜刮物資)', extractZone.x, extractZone.y + 4);
+    ctx.restore();
+
+    // 3. Sound Waves
+    for (let sw of soundWaves) {
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(${sw.color}, ${sw.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // 4. Hiding Spots (Dumpsters & Bushes)
+    for (let h of hidingSpots) {
+      ctx.save();
+      if (h.type === 'dumpster') {
+        ctx.fillStyle = '#065f46';
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(h.x - 22, h.y - 16, 44, 32, 6);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#14532d';
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.fillStyle = h.type === 'dumpster' ? '#1e3a2f' : '#14532d';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#22c55e';
-        ctx.stroke();
-
-        ctx.font = '18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(h.type === 'dumpster' ? '🗑️' : '🌿', h.x, h.y);
-        ctx.restore();
-      }
-
-      // 4. 繪製物資箱
-      for (const c of gameState.crates) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.roundRect(c.x - 16, c.y - 16, 32, 32, 6);
-        ctx.fillStyle = c.opened ? '#27272a' : '#78350f';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = c.opened ? '#52525b' : '#f59e0b';
-        ctx.stroke();
-
-        ctx.font = '16px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(c.opened ? '📭' : '📦', c.x, c.y);
-        ctx.restore();
-      }
-
-      // 5. 繪製腳步聲波紋
-      for (const rp of gameState.soundRipples) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-        ctx.strokeStyle = rp.color;
-        ctx.globalAlpha = Math.max(0, rp.alpha);
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 玩家當前持續聲波預覽圈
-      if (!player.isHidden && player.noiseRadius > 15) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.noiseRadius, 0, Math.PI * 2);
-        ctx.strokeStyle = player.isSprinting ? 'rgba(251, 146, 60, 0.25)' : 'rgba(148, 163, 184, 0.16)';
-        ctx.setLineDash([4, 4]);
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      // 6. 繪製變種僵屍視野錐與本體
-      for (const z of gameState.zombies) {
-        // 繪製視野扇形
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(z.x, z.y);
-        ctx.arc(z.x, z.y, z.visionRange, z.angle - z.visionAngle * 0.5, z.angle + z.visionAngle * 0.5);
-        ctx.closePath();
-
-        if (z.state === 'chase') {
-          ctx.fillStyle = 'rgba(239, 68, 68, 0.28)';
-        } else if (z.state === 'investigate') {
-          ctx.fillStyle = 'rgba(245, 158, 11, 0.22)';
-        } else {
-          ctx.fillStyle = z.type === 'hunter' ? 'rgba(168, 85, 247, 0.14)' : 'rgba(239, 68, 68, 0.14)';
-        }
-        ctx.fill();
-
-        // 若是聽覺獵手，畫出淡淡的聽覺感應圈
-        if (z.type === 'hunter') {
-          ctx.beginPath();
-          ctx.arc(z.x, z.y, 145, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(192, 132, 252, 0.15)';
-          ctx.setLineDash([3, 5]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        // 喪屍身體
-        ctx.beginPath();
-        ctx.arc(z.x, z.y, z.r, 0, Math.PI * 2);
-        ctx.fillStyle = z.type === 'hunter' ? '#7e22ce' : '#991b1b';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = z.state === 'chase' ? '#fca5a5' : '#450a0a';
-        ctx.stroke();
-
-        // 喪屍朝向眼睛
-        const eyeX = z.x + Math.cos(z.angle) * (z.r - 4);
-        const eyeY = z.y + Math.sin(z.angle) * (z.r - 4);
-        ctx.beginPath();
-        ctx.arc(eyeX, eyeY, 3.5, 0, Math.PI * 2);
-        ctx.fillStyle = z.state === 'chase' ? '#fef08a' : '#f87171';
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // 7. 繪製建築物與廢棄車輛 (放在視野之上製造遮蔽感)
-      for (const obs of gameState.obstacles) {
-        ctx.save();
-        ctx.fillStyle = obs.isCar ? '#334155' : '#1f242d';
-        ctx.strokeStyle = obs.isCar ? '#64748b' : '#3f4756';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(obs.x, obs.y, obs.w, obs.h, obs.isCar ? 8 : 4);
         ctx.fill();
         ctx.stroke();
-
-        if (obs.label) {
-          ctx.fillStyle = '#71717a';
-          ctx.font = 'bold 12px "Noto Sans TC"';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(obs.label, obs.x + obs.w / 2, obs.y + obs.h / 2);
-        }
-        ctx.restore();
       }
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '10px "Noto Sans TC"';
+      ctx.textAlign = 'center';
+      ctx.fillText('掩體', h.x, h.y + 3);
+      ctx.restore();
+    }
 
-      // 8. 繪製玩家角色
+    // 5. Supplies
+    for (let s of supplies) {
+      if (s.collected) continue;
       ctx.save();
-      if (player.isHidden) {
-        ctx.globalAlpha = 0.45;
-      } else if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
-        ctx.globalAlpha = 0.4;
-      }
-
-      // 手電筒微光方向
-      if (!player.isHidden) {
-        const grad = ctx.createRadialGradient(player.x, player.y, 4, player.x, player.y, 120);
-        grad.addColorStop(0, 'rgba(254, 243, 199, 0.16)');
-        grad.addColorStop(1, 'rgba(254, 243, 199, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(player.x, player.y);
-        ctx.arc(player.x, player.y, 120, player.angle - 0.55, player.angle + 0.55);
-        ctx.closePath();
-        ctx.fill();
-      }
-
       ctx.beginPath();
-      ctx.arc(player.x, player.y, player.isSneaking ? player.r - 2 : player.r, 0, Math.PI * 2);
-      ctx.fillStyle = player.isSneaking ? '#0284c7' : '#eab308';
+      ctx.arc(s.x, s.y, s.r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.2)';
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = '#fefce8';
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = '#fef3c7';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(s.x - 10, s.y - 10, 20, 20, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. Walls / Ruined Structures
+    for (let w of walls) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+
+    // 7. Zombies & Vision Cones
+    for (let z of zombies) {
+      // Vision Cone
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(z.x, z.y);
+      ctx.arc(z.x, z.y, z.visionRange, z.angle - z.visionAngle / 2, z.angle + z.visionAngle / 2);
+      ctx.closePath();
+      if (z.state === 'CHASE') {
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.34)';
+      } else if (z.state === 'INVESTIGATE') {
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      } else {
+        ctx.fillStyle = z.type === 'listener' ? 'rgba(168, 85, 247, 0.18)' : 'rgba(239, 68, 68, 0.14)';
+      }
+      ctx.fill();
+      ctx.restore();
+
+      // Hearing Ring for Blind Listeners
+      if (z.type === 'listener') {
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, 135, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.16)';
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Zombie Body
+      ctx.save();
+      ctx.translate(z.x, z.y);
+      ctx.rotate(z.angle);
+      ctx.fillStyle = z.type === 'listener' ? '#a855f7' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(0, 0, z.r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Zombie Outstretched Arms
+      ctx.strokeStyle = z.type === 'listener' ? '#d8b4fe' : '#fca5a5';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(4, -9);
+      ctx.lineTo(17, -7);
+      ctx.moveTo(4, 9);
+      ctx.lineTo(17, 7);
+      ctx.stroke();
+      ctx.restore();
+
+      // Alert Indicator (! or ?)
+      if (z.state === 'CHASE' || z.state === 'INVESTIGATE') {
+        ctx.fillStyle = z.state === 'CHASE' ? '#ef4444' : '#f59e0b';
+        ctx.font = '900 18px "Noto Sans TC"';
+        ctx.textAlign = 'center';
+        ctx.fillText(z.state === 'CHASE' ? '!' : '?', z.x, z.y - 22);
+      }
+    }
+
+    // 8. Player
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    if (player.isHiding) {
+      ctx.globalAlpha = 0.45;
+    }
+    ctx.rotate(player.angle);
+
+    // Flashlight / Gaze Direction
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, 50, -0.35, 0.35);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
+    ctx.fill();
+
+    // Survivor Body
+    ctx.fillStyle = player.isSneaking ? '#38bdf8' : '#f8fafc';
+    ctx.beginPath();
+    ctx.arc(0, 0, player.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#0284c7';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // Direction Nose
+    ctx.fillStyle = '#0284c7';
+    ctx.beginPath();
+    ctx.arc(9, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore(); // End Camera Transform
+
+    // 9. Virtual Joystick Overlay (Screen Space)
+    if (joystick.active) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(joystick.originX, joystick.originY, joystick.maxR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+      ctx.lineWidth = 2;
+      ctx.fill();
       ctx.stroke();
 
-      // 玩家朝向指示點
-      const px = player.x + Math.cos(player.angle) * 9;
-      const py = player.y + Math.sin(player.angle) * 9;
       ctx.beginPath();
-      ctx.arc(px, py, 3, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
+      ctx.arc(
+        joystick.originX + joystick.dx * joystick.maxR,
+        joystick.originY + joystick.dy * joystick.maxR,
+        20,
+        0,
+        Math.PI * 2
+      );
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
       ctx.fill();
       ctx.restore();
-
-      // 9. 繪製撤離點方向指引箭頭 (當撤離點解鎖且在畫面外時)
-      if (gameState.exitUnlocked) {
-        const dx = gameState.exitZone.x - player.x;
-        const dy = gameState.exitZone.y - player.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist > 180) {
-          const ang = Math.atan2(dy, dx);
-          const indX = player.x + Math.cos(ang) * 52;
-          const indY = player.y + Math.sin(ang) * 52;
-          ctx.save();
-          ctx.translate(indX, indY);
-          ctx.rotate(ang);
-          ctx.fillStyle = '#34d399';
-          ctx.beginPath();
-          ctx.moveTo(10, 0);
-          ctx.lineTo(-6, -6);
-          ctx.lineTo(-3, 0);
-          ctx.lineTo(-6, 6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-      }
-
-      // 10. 繪製浮動文字
-      for (const ft of gameState.floatingTexts) {
-        ctx.save();
-        ctx.globalAlpha = Math.min(1, ft.life);
-        ctx.font = 'bold 13px "Noto Sans TC"';
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#090a0d';
-        ctx.fillText(ft.text, ft.x + 1, ft.y + 1);
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, ft.x, ft.y);
-        ctx.restore();
-      }
-
-      ctx.restore();
-
-      // 11. 繪製螢幕上的虛擬搖桿視覺回饋
-      if (joystick.active) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(joystick.originX, joystick.originY, joystick.maxRadius, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(joystick.currX, joystick.currY, 20, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.65)';
-        ctx.fill();
-        ctx.restore();
-      }
     }
+  }
 
-    // ==========================================
-    // 8. 遊戲流程控制 (開始 / 過關 / 死亡)
-    // ==========================================
-    const modalStart = document.getElementById('modal-start');
-    const modalEnd = document.getElementById('modal-end');
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
 
-    function startNewGame() {
-      sound.init();
-      player.hp = 100;
-      player.stamina = 100;
-      player.isSneaking = false;
-      player.isSprinting = false;
-      btnSneak.classList.remove('bg-sky-900/90', 'border-sky-400', 'btn-active');
-      gameState.totalSupplies = 0;
-      gameState.startTime = performance.now();
-      generateLevel(1);
-      modalStart.classList.add('hidden');
-      modalEnd.classList.add('hidden');
-      gameState.running = true;
-    }
-
-    function handleStageClear() {
-      gameState.running = false;
-      sound.playScavenge();
-      document.getElementById('end-icon').textContent = '🚁';
-      document.getElementById('end-title').textContent = `第 ${gameState.zone} 區撤離成功！`;
-      document.getElementById('end-desc').textContent = '你成功避開了變種喪屍群並帶回珍貴物資。下一區將有更多變種威脅！';
-      document.getElementById('stat-zone').textContent = `第 ${gameState.zone} 區 → 第 ${gameState.zone + 1} 區`;
-      document.getElementById('stat-supplies').textContent = `${gameState.totalSupplies} 件`;
-      document.getElementById('stat-time').textContent = `${gameState.elapsedSeconds} 秒`;
-
-      const btn = document.getElementById('btn-next-action');
-      btn.textContent = `深入第 ${gameState.zone + 1} 區`;
-      btn.onclick = () => {
-        generateLevel(gameState.zone + 1);
-        modalEnd.classList.add('hidden');
-        gameState.running = true;
-      };
-      modalEnd.classList.remove('hidden');
-    }
-
-    function handleGameOver() {
-      gameState.running = false;
-      document.getElementById('end-icon').textContent = '💀';
-      document.getElementById('end-title').textContent = '你被變種者吞噬了';
-      document.getElementById('end-desc').textContent = '在末日廢墟中發出太大聲響或暴露在視野內極為致命。善用「潛行」與「掩體」再試一次！';
-      document.getElementById('stat-zone').textContent = `第 ${gameState.zone} 區`;
-      document.getElementById('stat-supplies').textContent = `${gameState.totalSupplies} 件`;
-      document.getElementById('stat-time').textContent = `${gameState.elapsedSeconds} 秒`;
-
-      const btn = document.getElementById('btn-next-action');
-      btn.textContent = '重新求生';
-      btn.onclick = startNewGame;
-      modalEnd.classList.remove('hidden');
-    }
-
-    document.getElementById('btn-start-game').addEventListener('click', startNewGame);
-
-    // 主動畫迴圈
-    let lastTimestamp = 0;
-    function gameLoop(timestamp) {
-      if (!lastTimestamp) lastTimestamp = timestamp;
-      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
-      lastTimestamp = timestamp;
-
-      update(dt);
-      draw();
-      requestAnimationFrame(gameLoop);
-    }
-
-    window.onload = function () {
-      resizeCanvas();
-      generateLevel(1);
-      requestAnimationFrame(gameLoop);
-    };
-  </script>
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
 </body>
 </html>
