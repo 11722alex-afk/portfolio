@@ -1,0 +1,9 @@
+{
+  "name": "末日潛行：餘燼求生",
+  "short_name": "末日潛行",
+  "start_url": "./game.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090d16",
+  "theme_color": "#090d16"
+}
