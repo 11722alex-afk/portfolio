@@ -152,7 +152,7 @@
 
     <div class="flex items-center gap-3">
       <!-- 潛行切換按鈕 -->
-      <button id="btn-sneak" type="button" class="btn-touch w-15 h-15 w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/50 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
+      <button id="btn-sneak" type="button" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/50 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
         <span class="text-lg">🤫</span>
         <span class="text-[11px] font-bold">潛行</span>
       </button>
@@ -282,22 +282,19 @@
   resize();
 
   // Persistent Open-World Story & Inventory State
-  let gameState = 'START'; // START, PLAYING, DIALOG, GAMEOVER
-  let currentScene = 1; // 1: A棟分支實驗室 + 地下連通道, 2: B棟主實驗室
+  let gameState = 'START';
+  let currentScene = 1;
   let scene2Unlocked = false;
   let toastTimeout = null;
 
   const storyState = {
-    // 隨身初始
     hasKeycard: true,
     hasPhone: true,
-    // 場景1取得
     hasLaptopBag: false,
     hasGasMask: false,
     hasFireAxe: false,
     northDoorOpened: false,
     inspectedCages: false,
-    // 場景2調查與取得
     inspectedComatose: false,
     checkedMainTerminal: false,
     gotCamouflageTheory: false,
@@ -325,7 +322,7 @@
 
   const camera = { x: 0, y: 0 };
 
-  // Scene Data Containers (Persistent across scene switching)
+  // Scene Data Containers
   const scenes = {
     1: {
       w: 800,
@@ -390,27 +387,19 @@
 
   // Build Open World Scenes
   function buildWorld() {
-    // --- SCENE 1: A棟分支實驗室 (下方 y:960~1420) + 地下連通道 (上方 y:80~940) ---
     const s1 = scenes[1];
     s1.walls = [
-      // Outer border
       { x: 0, y: 0, w: 800, h: 30 },
       { x: 0, y: 1420, w: 800, h: 30 },
       { x: 0, y: 0, w: 30, h: 1450 },
       { x: 770, y: 0, w: 30, h: 1450 },
-
-      // Corridor narrowing walls (y: 30 to 940, corridor width x: 220 to 580)
       { x: 30, y: 30, w: 190, h: 910 },
       { x: 580, y: 30, w: 190, h: 910 },
-
-      // North Airlock Wall (with gap at x: 340..460 for doorNorth)
       { x: 30, y: 940, w: 310, h: 24 },
       { x: 460, y: 940, w: 310, h: 24 },
-
-      // A棟分支實驗室內部隔間與實驗桌
       { x: 140, y: 1120, w: 160, h: 30 },
       { x: 500, y: 1120, w: 160, h: 30 },
-      { x: 330, y: 1270, w: 140, h: 28 } // 顯微鏡主實驗桌
+      { x: 330, y: 1270, w: 140, h: 28 }
     ];
 
     s1.doorNorth = { x: 340, y: 940, w: 120, h: 24, open: false };
@@ -421,10 +410,7 @@
         done: false,
         onInteract: () => {
           openDialog('🔬', '分支實驗室監控螢幕',
-            '顯微鏡下的培養皿出現異常快速分裂。
-你抬頭看向牆上的即時監控畫面——B 棟主實驗室的所有研究員全都倒在地上毫無動靜！
-
-「空氣中肯定洩漏了無色無味的病原體……必須先拿上筆電包與防毒面罩！」'
+            '顯微鏡下的培養皿出現異常快速分裂。\n你抬頭看向牆上的即時監控畫面——B 棟主實驗室的所有研究員全都倒在地上毫無動靜！\n\n「空氣中肯定洩漏了無色無味的病原體……必須先拿上筆電包與防毒面罩！」'
           );
         }
       },
@@ -456,8 +442,7 @@
           storyState.hasFireAxe = true;
           updateGearAndQuestUI();
           openDialog('🪓', '取得緊急消防斧',
-            '你打破緊急玻璃箱取出了沉重的消防斧。
-現在面對連通道裡失控撲咬的實驗猴子與獵犬，點擊右下角【揮斧擊退】即可進行物理防禦！'
+            '你打破緊急玻璃箱取出了沉重的消防斧。\n現在面對連通道裡失控撲咬的實驗猴子與獵犬，點擊右下角【揮斧擊退】即可進行物理防禦！'
           );
         }
       },
@@ -469,16 +454,12 @@
           storyState.inspectedCages = true;
           updateGearAndQuestUI();
           openDialog('⛓️', '異常的籠舍電子鎖',
-            '通道旁的動物實驗籠舍全部敞開，但鐵欄杆完全沒有被撞斷的痕跡。
-你查看門禁終端紀錄，瞳孔驟縮：
-
-「電子鎖是在 3 分鐘前由【中央電腦系統指令】主動解鎖開啟的！」'
+            '通道旁的動物實驗籠舍全部敞開，但鐵欄杆完全沒有被撞斷的痕跡。\n你查看門禁終端紀錄，瞳孔驟縮：\n\n「電子鎖是在 3 分鐘前由【中央電腦系統指令】主動解鎖開啟的！」'
           );
         }
       }
     ];
 
-    // Escaped Lab Animals in Underground Corridor (y: 220 to 820)
     s1.animals = [
       { id: 'monkey1', type: 'monkey', name: '實驗獼猴', x: 320, y: 740, r: 13, hp: 30, maxHp: 30, speed: 128, aggro: true, stunTimer: 0, angle: 0 },
       { id: 'dog1', type: 'dog', name: '實驗獵犬', x: 480, y: 560, r: 15, hp: 45, maxHp: 45, speed: 142, aggro: true, stunTimer: 0, angle: Math.PI },
@@ -487,29 +468,20 @@
       { id: 'rabbit2', type: 'rabbit', name: '白兔', x: 310, y: 460, r: 10, hp: 10, maxHp: 10, speed: 40, aggro: false, stunTimer: 0, angle: -0.8 }
     ];
 
-    // --- SCENE 2: B棟主實驗室 (多區域隔間) ---
     const s2 = scenes[2];
     s2.walls = [
       { x: 0, y: 0, w: 1100, h: 30 },
       { x: 0, y: 1320, w: 1100, h: 30 },
       { x: 0, y: 0, w: 30, h: 1350 },
       { x: 1070, y: 0, w: 30, h: 1350 },
-
-      // 中央大廳分隔牆（形成左區：偽裝血清區、右區：打擊病毒血清與研發進度區、上方：中央電腦區）
       { x: 360, y: 360, w: 30, h: 660 },
       { x: 710, y: 360, w: 30, h: 660 },
-
-      // 左側隔間橫牆（留門口）
       { x: 30, y: 680, w: 210, h: 28 },
-      // 右側隔間橫牆（留門口）
       { x: 860, y: 680, w: 210, h: 28 },
-
-      // 上方中央電腦主控台圍欄
       { x: 360, y: 360, w: 120, h: 28 },
       { x: 620, y: 360, w: 120, h: 28 }
     ];
 
-    // 昏迷的研究員（倒在地上）
     s2.comatoseBodies = [
       { x: 510, y: 920, angle: 0.4 },
       { x: 610, y: 780, angle: 2.1 },
@@ -527,9 +499,7 @@
           storyState.inspectedComatose = true;
           updateGearAndQuestUI();
           openDialog('🩺', '昏迷的研究員們',
-            '你蹲下檢查倒地的同事：脈搏微弱但仍有呼吸，全都陷入深層昏迷狀態，尚未出現喪屍化暴動，但隨時可能惡化。
-
-「空氣裡的無色無味病原體讓他們集體倒下……幸好我戴了防毒面罩。」'
+            '你蹲下檢查倒地的同事：脈搏微弱但仍有呼吸，全都陷入深層昏迷狀態，尚未出現喪屍化暴動，但隨時可能惡化。\n\n「空氣裡的無色無味病原體讓他們集體倒下……幸好我戴了防毒面罩。」'
           );
         }
       },
@@ -541,12 +511,7 @@
           storyState.checkedMainTerminal = true;
           updateGearAndQuestUI();
           openDialog('🚫', '中央電腦終端 — 拒絕存取',
-            '螢幕跳出刺眼的紅色警告：【ACCESS DENIED / 最高權限鎖定】。
-
-軟體端已完全無法調閱「是誰下令開啟籠舍與大門」的日誌！
-系統提示：需取得【實驗室主任 B 的實體物理 Key】，前往地下四層（B4）中央電腦主核心進行物理性解鎖，才能直接與中央電腦 AI 對話。
-
-（主任 B 目前應該在地下二層 B2 人員日常生活層！）'
+            '螢幕跳出刺眼的紅色警告：【ACCESS DENIED / 最高權限鎖定】。\n\n軟體端已完全無法調閱「是誰下令開啟籠舍與大門」的日誌！\n系統提示：需取得【實驗室主任 B 的實體物理 Key】，前往地下四層（B4）中央電腦主核心進行物理性解鎖，才能直接與中央電腦 AI 對話。\n\n（主任 B 目前應該在地下二層 B2 人員日常生活層！）'
           );
         }
       },
@@ -558,10 +523,7 @@
           storyState.gotCamouflageTheory = true;
           updateGearAndQuestUI();
           openDialog('🧬', '取得：偽裝血清假設（完整檔案）',
-            '這是你自己的核心研究項目：
-「只要讓宿主體內攜帶特定可治癒的重度病原體，變異感染者就會將其判定為『無效宿主』而徹底無視。」
-
-你已將完整實驗數據備份進筆電！'
+            '這是你自己的核心研究項目：\n「只要讓宿主體內攜帶特定可治癒的重度病原體，變異感染者就會將其判定為『無效宿主』而徹底無視。」\n\n你已將完整實驗數據備份進筆電！'
           );
         }
       },
@@ -573,8 +535,7 @@
           storyState.gotAntiviralSerum = true;
           updateGearAndQuestUI();
           openDialog('🧪', '取得：打擊病毒血清',
-            '你在機密冷藏櫃找到了實驗室另一項平行計畫的「打擊病毒血清」原液樣本。
-這不是你負責的項目，必須配合研發進度報告才能確認它目前的實際效力！'
+            '你在機密冷藏櫃找到了實驗室另一項平行計畫的「打擊病毒血清」原液樣本。\n這不是你負責的項目，必須配合研發進度報告才能確認它目前的實際效力！'
           );
         }
       },
@@ -593,7 +554,6 @@
     ];
   }
 
-  // Switch between unlocked open-world scenes
   function switchScene(targetScene, spawnX = null, spawnY = null) {
     if (targetScene === 2 && !scene2Unlocked) {
       showToast('尚未抵達 B 棟主實驗室大門，請先穿過地下連通道！');
@@ -623,10 +583,7 @@
 
       if (!storyState.hasGasMask) {
         openDialog('⚠️', '警告：無色無味空氣污染區！',
-          'B 棟主實驗室空氣中瀰漫著無色無味的致命病原氣溶膠！
-你目前【未配戴防毒面罩】，生命值將持續快速流失！
-
-請立即切回「場景 1：A棟分支實驗室」拿取防毒面罩！'
+          'B 棟主實驗室空氣中瀰漫著無色無味的致命病原氣溶膠！\n你目前【未配戴防毒面罩】，生命值將持續快速流失！\n\n請立即切回「場景 1：A棟分支實驗室」拿取防毒面罩！'
         );
       } else {
         showToast('已進入 B 棟主實驗室（防毒面罩運作正常，空氣過濾中）');
@@ -644,7 +601,6 @@
   btnToggleQuest.addEventListener('touchend', (e) => { e.preventDefault(); questPanel.classList.toggle('hidden'); });
 
   function updateGearAndQuestUI() {
-    // Gear badges
     const badges = [
       '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🪪 權限卡</span>',
       '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">📱 手機</span>'
@@ -654,13 +610,11 @@
     if (storyState.hasFireAxe) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-600">🪓 消防斧</span>');
     hudGearList.innerHTML = badges.join('');
 
-    // Unlock button 2 visual
     if (scene2Unlocked && currentScene === 1) {
       btnScene2.textContent = '🚪 場景2：B棟主實驗室';
       btnScene2.className = 'flex-1 py-1.5 px-2 rounded-lg bg-slate-900/85 border border-emerald-500/60 text-emerald-300 text-xs font-bold shadow';
     }
 
-    // Quest checklist
     const check = (done) => done ? '✅' : '⬜';
     let html = '';
     if (currentScene === 1) {
@@ -678,7 +632,6 @@
     }
     questItems.innerHTML = html;
 
-    // Check if Stage 2 all objectives completed
     if (
       storyState.inspectedComatose &&
       storyState.checkedMainTerminal &&
@@ -690,18 +643,12 @@
       storyState.stage2CompletedNotified = true;
       setTimeout(() => {
         openDialog('🎯', '場景 1 & 場景 2 劇本目標全數達成！',
-          '你已掌握 B 棟主實驗室的雙線血清情報，並確認中央電腦遭到最高權限封鎖。
-
-【下一步主線預告】
-前往地下二層（B2）人員日常生活層尋找「實驗室主任 B」取得實體 Key，再前往地下四層（B4）物理性解鎖中央電腦 AI！
-
-（你現在仍可自由在場景 1 與場景 2 之間來回走動測試）'
+          '你已掌握 B 棟主實驗室的雙線血清情報，並確認中央電腦遭到最高權限封鎖。\n\n【下一步主線預告】\n前往地下二層（B2）人員日常生活層尋找「實驗室主任 B」取得實體 Key，再前往地下四層（B4）物理性解鎖中央電腦 AI！\n\n（你現在仍可自由在場景 1 與場景 2 之間來回走動測試）'
         );
       }, 400);
     }
   }
 
-  // Geometry Collision
   function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
     const closestX = Math.max(rx, Math.min(cx, rx + rw));
     const closestY = Math.max(ry, Math.min(cy, ry + rh));
@@ -722,7 +669,6 @@
     return false;
   }
 
-  // Touch & Keyboard Controls
   canvas.addEventListener('touchstart', (e) => {
     if (gameState !== 'PLAYING') return;
     for (let touch of e.changedTouches) {
@@ -805,8 +751,7 @@
   btnSprint.addEventListener('mousedown', () => { if (player.stamina > 10) player.isSprinting = true; });
   btnSprint.addEventListener('mouseup', () => { player.isSprinting = false; });
 
-  // Context Action / Axe Swing
-  let currentContext = null; // { type: 'door' | 'interact' | 'portal' | 'axe', target: ... }
+  let currentContext = null;
 
   function triggerContextAction() {
     if (gameState !== 'PLAYING') return;
@@ -827,9 +772,7 @@
           scene2Unlocked = true;
           updateGearAndQuestUI();
           openDialog('🚪', '解鎖新場景：B 棟主實驗室！',
-            '你抵達連通道盡頭的 B 棟主實驗室大門前，正準備掏出權限卡時，卻發現大門電子鎖早已自動解除——不須刷卡即可直接推門進入！
-
-【場景 2：B 棟主實驗室】已解鎖，今後可隨時透過連通道或上方按鈕自由往返。',
+            '你抵達連通道盡頭的 B 棟主實驗室大門前，正準備掏出權限卡時，卻發現大門電子鎖早已自動解除——不須刷卡即可直接推門進入！\n\n【場景 2：B 棟主實驗室】已解鎖，今後可隨時透過連通道或上方按鈕自由往返。',
             () => switchScene(2, 550, 1170)
           );
         } else {
@@ -843,7 +786,6 @@
       }
     }
 
-    // Swing Fire Axe if equipped
     if (storyState.hasFireAxe && player.swingTimer <= 0) {
       player.swingTimer = 0.28;
       if (currentScene === 1) {
@@ -851,7 +793,7 @@
         const ax = player.x + Math.cos(player.angle) * 28;
         const ay = player.y + Math.sin(player.angle) * 28;
         for (let a of scenes[1].animals) {
-          if (!a.aggro) continue; // 不傷害無害兔子
+          if (!a.aggro) continue;
           if (Math.hypot(a.x - ax, a.y - ay) < reach) {
             a.hp -= 20;
             a.stunTimer = 1.4;
@@ -927,7 +869,6 @@
     endDesc.textContent = reason;
   }
 
-  // Main Update Loop
   let lastTime = performance.now();
   function update(dt) {
     if (gameState !== 'PLAYING') return;
@@ -935,7 +876,6 @@
     if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
     if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
 
-    // Airborne virus check in Scene 2 without Gas Mask
     if (currentScene === 2 && !storyState.hasGasMask) {
       player.poisonTickTimer += dt;
       if (player.poisonTickTimer >= 0.6) {
@@ -948,7 +888,6 @@
       }
     }
 
-    // Movement
     let mx = joystick.dx;
     let my = joystick.dy;
     if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
@@ -982,7 +921,6 @@
       if (!circleHitsWalls(player.x, ny, player.r)) player.y = ny;
     }
 
-    // Update Animals in Scene 1
     if (currentScene === 1) {
       for (let a of scenes[1].animals) {
         if (a.stunTimer > 0) {
@@ -991,7 +929,6 @@
         }
         if (a.aggro) {
           const dist = Math.hypot(player.x - a.x, player.y - a.y);
-          // Only aggro inside corridor (y < 930)
           if (dist < 240 && player.y < 935) {
             const ang = Math.atan2(player.y - a.y, player.x - a.x);
             a.angle = ang;
@@ -1011,7 +948,6 @@
             }
           }
         } else {
-          // Rabbit gentle wandering
           a.angle += (Math.random() - 0.5) * 2 * dt;
           const rx = a.x + Math.cos(a.angle) * a.speed * dt;
           const ry = a.y + Math.sin(a.angle) * a.speed * dt;
@@ -1024,16 +960,13 @@
       }
     }
 
-    // Detect Nearby Context Action
     currentContext = null;
     const sc = scenes[currentScene];
 
     if (currentScene === 1) {
-      // North Airlock Door
       if (!sc.doorNorth.open && Math.hypot(player.x - 400, player.y - 952) < 55) {
         currentContext = { type: 'door' };
       }
-      // Portal to Scene 2
       if (!currentContext && Math.hypot(player.x - sc.portalTo2.x, player.y - sc.portalTo2.y) < 52) {
         currentContext = { type: 'portal1to2' };
       }
@@ -1052,7 +985,6 @@
       }
     }
 
-    // Update Action Button Appearance
     if (currentContext) {
       btnAction.className = 'btn-touch pulse-ring w-20 h-20 rounded-full bg-amber-500 border-2 border-amber-200 text-slate-950 flex flex-col items-center justify-center shadow-xl';
       if (currentContext.type === 'door') {
@@ -1078,19 +1010,16 @@
       btnActionLabel.textContent = '無互動';
     }
 
-    // Update HUD bars
     hudHpText.textContent = Math.round(player.hp);
     hudHpBar.style.width = `${(player.hp / player.maxHp) * 100}%`;
     hudStatus.textContent = statusLabel;
     hudStaminaText.textContent = `${Math.round(player.stamina)}%`;
     hudStaminaBar.style.width = `${player.stamina}%`;
 
-    // Camera follow
     camera.x = Math.max(0, Math.min(sc.w - width, player.x - width / 2));
     camera.y = Math.max(0, Math.min(sc.h - height, player.y - height / 2));
   }
 
-  // Render
   function draw() {
     ctx.clearRect(0, 0, width, height);
     const sc = scenes[currentScene];
@@ -1098,11 +1027,9 @@
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
 
-    // Floor background
     ctx.fillStyle = currentScene === 1 ? '#111827' : '#0b1322';
     ctx.fillRect(0, 0, sc.w, sc.h);
 
-    // Subtle tile grid
     ctx.strokeStyle = currentScene === 1 ? '#1e293b' : '#162238';
     ctx.lineWidth = 1;
     for (let x = 0; x <= sc.w; x += 60) {
@@ -1113,18 +1040,15 @@
     }
 
     if (currentScene === 1) {
-      // Bright lighting tint in underground corridor
       ctx.fillStyle = 'rgba(56, 189, 248, 0.04)';
       ctx.fillRect(220, 30, 360, 910);
 
-      // Zone labels
       ctx.fillStyle = '#475569';
       ctx.font = 'bold 14px "Noto Sans TC"';
       ctx.textAlign = 'center';
       ctx.fillText('— A 棟分支實驗室（地下一層）—', 400, 1380);
       ctx.fillText('— 明亮的地下連通道 —', 400, 890);
 
-      // North Airlock Door
       const d = sc.doorNorth;
       if (!d.open) {
         ctx.fillStyle = '#0284c7';
@@ -1139,7 +1063,6 @@
         ctx.setLineDash([]);
       }
 
-      // Portal to Scene 2 (B棟主實驗室大門)
       const p2 = sc.portalTo2;
       ctx.beginPath();
       ctx.arc(p2.x, p2.y, p2.r, 0, Math.PI * 2);
@@ -1152,9 +1075,8 @@
       ctx.font = 'bold 12px "Noto Sans TC"';
       ctx.fillText(scene2Unlocked ? 'B棟主實驗室入口 (已解鎖)' : 'B棟主實驗室大門 (無需刷卡)', p2.x, p2.y + 4);
 
-      // Animals
       for (let a of sc.animals) {
-        if (a.stunTimer > 100) continue; // Escaped
+        if (a.stunTimer > 100) continue;
         ctx.save();
         ctx.translate(a.x, a.y);
         if (a.type === 'monkey') {
@@ -1174,11 +1096,9 @@
         ctx.restore();
       }
     } else if (currentScene === 2) {
-      // Airborne hazard fog tint
       ctx.fillStyle = 'rgba(16, 185, 129, 0.035)';
       ctx.fillRect(0, 0, sc.w, sc.h);
 
-      // Area labels
       ctx.fillStyle = '#64748b';
       ctx.font = 'bold 13px "Noto Sans TC"';
       ctx.textAlign = 'center';
@@ -1186,7 +1106,6 @@
       ctx.fillText('【中央電腦主控區】', 550, 140);
       ctx.fillText('【打擊病毒血清研發區】', 905, 340);
 
-      // Portal back to Scene 1
       const p1 = sc.portalTo1;
       ctx.beginPath();
       ctx.arc(p1.x, p1.y, p1.r, 0, Math.PI * 2);
@@ -1199,7 +1118,6 @@
       ctx.font = 'bold 12px "Noto Sans TC"';
       ctx.fillText('返回地下連通道 (場景1)', p1.x, p1.y + 4);
 
-      // Comatose researchers
       for (let b of sc.comatoseBodies) {
         ctx.save();
         ctx.translate(b.x, b.y);
@@ -1218,7 +1136,6 @@
       }
     }
 
-    // Interactables
     for (let item of sc.interactables) {
       if (item.done) continue;
       ctx.save();
@@ -1241,7 +1158,6 @@
       ctx.restore();
     }
 
-    // Walls
     for (let w of sc.walls) {
       ctx.fillStyle = '#334155';
       ctx.fillRect(w.x, w.y, w.w, w.h);
@@ -1250,12 +1166,10 @@
       ctx.strokeRect(w.x, w.y, w.w, w.h);
     }
 
-    // Player
     ctx.save();
     ctx.translate(player.x, player.y);
     ctx.rotate(player.angle);
 
-    // Axe swing slash arc
     if (player.swingTimer > 0) {
       ctx.beginPath();
       ctx.moveTo(0, 0);
@@ -1265,7 +1179,6 @@
       ctx.fill();
     }
 
-    // Gas mask indicator ring
     if (storyState.hasGasMask) {
       ctx.beginPath();
       ctx.arc(0, 0, player.r + 4, 0, Math.PI * 2);
@@ -1290,7 +1203,6 @@
 
     ctx.restore();
 
-    // Virtual Joystick
     if (joystick.active) {
       ctx.save();
       ctx.beginPath();
@@ -1305,7 +1217,9 @@
       ctx.arc(
         joystick.originX + joystick.dx * joystick.maxR,
         joystick.originY + joystick.dy * joystick.maxR,
-        20, 0, Math.PI * 2
+        20,
+        0,
+        Math.PI * 2
       );
       ctx.fillStyle = 'rgba(56, 189, 248, 0.65)';
       ctx.fill();
