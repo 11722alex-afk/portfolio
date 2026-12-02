@@ -31,6 +31,10 @@
     color: #e5e7eb;
     touch-action: none;
   }
+  button {
+    touch-action: manipulation;
+    cursor: pointer;
+  }
   #game-wrapper {
     position: relative;
     width: 100%;
@@ -45,6 +49,7 @@
     display: block;
     width: 100%;
     height: 100%;
+    touch-action: none;
   }
   .btn-touch {
     transition: transform 0.08s ease, background-color 0.15s ease;
@@ -102,20 +107,20 @@
   <!-- 底部觸控操作區 -->
   <div id="controls" class="hidden absolute bottom-5 right-4 flex flex-col items-end gap-3 z-10 pointer-events-auto">
     <!-- 互動 / 躲藏 / 搜刮按鈕 -->
-    <button id="btn-action" class="btn-touch w-20 h-20 rounded-full bg-slate-800/80 border-2 border-slate-600/80 text-slate-400 flex flex-col items-center justify-center shadow-xl backdrop-blur-sm">
+    <button id="btn-action" type="button" class="btn-touch w-20 h-20 rounded-full bg-slate-800/80 border-2 border-slate-600/80 text-slate-400 flex flex-col items-center justify-center shadow-xl backdrop-blur-sm">
       <span id="btn-action-icon" class="text-xl">👁️</span>
       <span id="btn-action-label" class="text-[11px] font-bold mt-0.5">無互動</span>
     </button>
 
     <div class="flex items-center gap-3">
       <!-- 潛行切換按鈕 -->
-      <button id="btn-sneak" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/50 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
+      <button id="btn-sneak" type="button" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/50 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
         <span class="text-lg">🤫</span>
         <span class="text-[11px] font-bold">潛行</span>
       </button>
 
       <!-- 衝刺按住按鈕 -->
-      <button id="btn-sprint" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-amber-500/50 text-amber-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
+      <button id="btn-sprint" type="button" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-amber-500/50 text-amber-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
         <span class="text-lg">⚡</span>
         <span class="text-[11px] font-bold">衝刺</span>
       </button>
@@ -162,7 +167,7 @@
       </div>
     </div>
 
-    <button id="btn-start" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-lg shadow-lg shadow-amber-950/50 tracking-wide">
+    <button id="btn-start" type="button" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-black text-lg shadow-lg shadow-amber-950/50 tracking-wide">
       潛入廢棄街區
     </button>
   </div>
@@ -185,7 +190,7 @@
         <div id="end-stat-supplies" class="text-xl font-black text-emerald-400">0</div>
       </div>
     </div>
-    <button id="btn-restart" class="btn-touch w-full max-w-xs py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg shadow-lg">
+    <button id="btn-restart" type="button" class="btn-touch w-full max-w-xs py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-lg shadow-lg">
       再次挑戰
     </button>
   </div>
@@ -213,6 +218,8 @@
   const btnActionLabel = document.getElementById('btn-action-label');
   const btnSneak = document.getElementById('btn-sneak');
   const btnSprint = document.getElementById('btn-sprint');
+  const btnStart = document.getElementById('btn-start');
+  const btnRestart = document.getElementById('btn-restart');
 
   const screenStart = document.getElementById('screen-start');
   const screenEnd = document.getElementById('screen-end');
@@ -285,7 +292,7 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Audio Synthesizer (Subtle heartbeat & alert cues via Web Audio API)
+  // Audio Synthesizer
   let audioCtx = null;
   function playTone(freq, type, duration, vol = 0.08) {
     try {
@@ -335,7 +342,7 @@
     walls.push({ x: 0, y: 0, w: t, h: WORLD_H });
     walls.push({ x: WORLD_W - t, y: 0, w: t, h: WORLD_H });
 
-    // Ruined Buildings / Obstacles (Grid-based with wide alleys)
+    // Ruined Buildings / Obstacles
     const cols = 3;
     const rows = 4;
     const cellW = (WORLD_W - 240) / cols;
@@ -348,7 +355,6 @@
         const bw = cellW - 90;
         const bh = cellH - 90;
 
-        // Create L-shaped or rectangular ruined wall segments
         if ((r + c + lvl) % 2 === 0) {
           walls.push({ x: bx, y: by, w: bw, h: 36 });
           walls.push({ x: bx, y: by, w: 36, h: bh });
@@ -357,7 +363,6 @@
           walls.push({ x: bx, y: by + bh - 36, w: bw, h: 36 });
         }
 
-        // Add Hiding Spot (Dumpster / Thick Bush) near building
         hidingSpots.push({
           x: bx + bw / 2,
           y: by + bh / 2,
@@ -367,7 +372,6 @@
       }
     }
 
-    // Extra hiding spots along main avenues
     for (let i = 0; i < 5; i++) {
       hidingSpots.push({
         x: 180 + Math.random() * (WORLD_W - 360),
@@ -377,7 +381,7 @@
       });
     }
 
-    // Spawn Supplies away from player start
+    // Spawn Supplies
     let placed = 0;
     let attempts = 0;
     while (placed < targetSupplies && attempts < 200) {
@@ -396,7 +400,7 @@
       }
     }
 
-    // Spawn Zombies (Patrollers + Blind Listeners)
+    // Spawn Zombies
     const zombieCount = 5 + lvl * 2;
     for (let i = 0; i < zombieCount; i++) {
       let zx, zy;
@@ -411,18 +415,18 @@
       }
       if (!valid) continue;
 
-      const isListener = i % 3 === 2; // Every 3rd zombie is a blind, super-hearing Stalker
+      const isListener = i % 3 === 2;
       zombies.push({
         x: zx,
         y: zy,
         r: 15,
         angle: Math.random() * Math.PI * 2,
         type: isListener ? 'listener' : 'walker',
-        state: 'PATROL', // PATROL, INVESTIGATE, CHASE
+        state: 'PATROL',
         targetX: zx,
         targetY: zy,
         patrolTimer: 1 + Math.random() * 2,
-        alertLevel: 0, // 0 to 100
+        alertLevel: 0,
         visionRange: isListener ? 55 : 195 + lvl * 8,
         visionAngle: isListener ? Math.PI * 0.4 : Math.PI * 0.48,
         hearingMult: isListener ? 1.85 : 1.0,
@@ -450,7 +454,6 @@
     return false;
   }
 
-  // Raycast line-of-sight check against walls
   function hasLineOfSight(x1, y1, x2, y2) {
     const dist = Math.hypot(x2 - x1, y2 - y1);
     const steps = Math.ceil(dist / 14);
@@ -556,6 +559,10 @@
   }
 
   btnSneak.addEventListener('click', toggleSneak);
+  btnSneak.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    toggleSneak();
+  });
 
   btnSprint.addEventListener('touchstart', (e) => {
     e.preventDefault();
@@ -566,6 +573,10 @@
     }
   });
   btnSprint.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    player.isSprinting = false;
+  });
+  btnSprint.addEventListener('touchcancel', (e) => {
     e.preventDefault();
     player.isSprinting = false;
   });
@@ -597,7 +608,6 @@
       totalSuppliesCollected++;
       playTone(620, 'triangle', 0.15, 0.12);
       setTimeout(() => playTone(880, 'triangle', 0.2, 0.12), 90);
-      // Slight scavenge sound
       soundWaves.push({ x: player.x, y: player.y, r: 10, maxR: 85, alpha: 0.7, color: '250, 204, 21' });
       checkSuppliesComplete();
       updateHUD();
@@ -615,6 +625,10 @@
   }
 
   btnAction.addEventListener('click', triggerContextAction);
+  btnAction.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    triggerContextAction();
+  });
 
   function checkSuppliesComplete() {
     const remaining = supplies.filter(s => !s.collected).length;
@@ -652,7 +666,16 @@
   }
 
   btnStart.addEventListener('click', startGame);
+  btnStart.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    startGame();
+  });
+
   btnRestart.addEventListener('click', startGame);
+  btnRestart.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    startGame();
+  });
 
   function triggerGameOver() {
     gameState = 'GAMEOVER';
@@ -681,7 +704,6 @@
   function update(dt) {
     if (gameState !== 'PLAYING') return;
 
-    // 1. Movement Vector
     let mx = joystick.dx;
     let my = joystick.dy;
 
@@ -696,13 +718,11 @@
       my /= mag;
     }
 
-    // Exit hiding if player moves joystick strongly
     if (player.isHiding && mag > 0.35) {
       player.isHiding = false;
       player.hidingSpot = null;
     }
 
-    // Stamina & Speed
     let speed = 115;
     let noiseMax = 95;
     let statusLabel = '步行移動';
@@ -736,7 +756,6 @@
     hudStaminaText.textContent = `${Math.round(player.stamina)}%`;
     hudStaminaBar.style.width = `${player.stamina}%`;
 
-    // Apply Movement with Wall Sliding
     if (!player.isHiding && mag > 0.05) {
       player.angle = Math.atan2(my, mx);
       const nx = player.x + mx * speed * dt;
@@ -745,7 +764,6 @@
       if (!circleHitsWalls(nx, player.y, player.r)) player.x = nx;
       if (!circleHitsWalls(player.x, ny, player.r)) player.y = ny;
 
-      // Footstep Sound Wave Emitter
       player.stepTimer -= dt * (speed / 100);
       if (player.stepTimer <= 0) {
         player.stepTimer = player.isSneaking ? 0.55 : (player.isSprinting ? 0.24 : 0.38);
@@ -762,7 +780,6 @@
       }
     }
 
-    // Update Sound Waves
     for (let i = soundWaves.length - 1; i >= 0; i--) {
       const sw = soundWaves[i];
       sw.r += 240 * dt;
@@ -772,7 +789,6 @@
       }
     }
 
-    // Check Nearby Interactables
     nearbySupply = null;
     for (let s of supplies) {
       if (!s.collected && Math.hypot(player.x - s.x, player.y - s.y) < 38) {
@@ -789,7 +805,6 @@
       }
     }
 
-    // Update Context Action Button Visuals
     if (player.isHiding) {
       btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-emerald-600 border-2 border-emerald-300 text-white flex flex-col items-center justify-center shadow-xl';
       btnActionIcon.textContent = '🚪';
@@ -808,7 +823,6 @@
       btnActionLabel.textContent = '無互動';
     }
 
-    // Check Extraction Zone
     if (extractZone.active && !player.isHiding) {
       if (Math.hypot(player.x - extractZone.x, player.y - extractZone.y) < extractZone.r) {
         triggerLevelClear();
@@ -816,7 +830,6 @@
       }
     }
 
-    // Update Zombies AI
     const currentNoiseRadius = (!player.isHiding && mag > 0.05) ? noiseMax : 0;
 
     for (let z of zombies) {
@@ -836,7 +849,6 @@
         canHearPlayer = true;
       }
 
-      // State Transitions
       if (canSeePlayer) {
         z.alertLevel = Math.min(100, z.alertLevel + 260 * dt);
         z.targetX = player.x;
@@ -859,7 +871,6 @@
         }
       }
 
-      // Zombie Movement by State
       let moveSpeed = z.speedPatrol;
       if (z.state === 'CHASE') {
         moveSpeed = z.speedChase;
@@ -870,7 +881,6 @@
       } else if (z.state === 'INVESTIGATE') {
         moveSpeed = z.speedPatrol * 1.45;
       } else {
-        // Patrol wandering
         z.patrolTimer -= dt;
         if (z.patrolTimer <= 0 || Math.hypot(z.targetX - z.x, z.targetY - z.y) < 20) {
           z.patrolTimer = 2 + Math.random() * 3;
@@ -881,7 +891,6 @@
       }
 
       const moveAngle = Math.atan2(z.targetY - z.y, z.targetX - z.x);
-      // Smooth rotation
       const diff = normalizeAngle(moveAngle - z.angle);
       z.angle += Math.sign(diff) * Math.min(Math.abs(diff), 4.5 * dt);
 
@@ -905,14 +914,12 @@
         z.patrolTimer = 0.5;
       }
 
-      // Check Catch Player
       if (!player.isHiding && Math.hypot(player.x - z.x, player.y - z.y) < player.r + z.r - 2) {
         triggerGameOver();
         return;
       }
     }
 
-    // Update Camera smoothly centered on player
     camera.x = Math.max(0, Math.min(WORLD_W - width, player.x - width / 2));
     camera.y = Math.max(0, Math.min(WORLD_H - height, player.y - height / 2));
   }
@@ -975,7 +982,7 @@
       ctx.stroke();
     }
 
-    // 4. Hiding Spots (Dumpsters & Bushes)
+    // 4. Hiding Spots
     for (let h of hidingSpots) {
       ctx.save();
       if (h.type === 'dumpster') {
@@ -1021,7 +1028,7 @@
       ctx.restore();
     }
 
-    // 6. Walls / Ruined Structures
+    // 6. Walls
     for (let w of walls) {
       ctx.fillStyle = '#334155';
       ctx.fillRect(w.x, w.y, w.w, w.h);
@@ -1030,9 +1037,8 @@
       ctx.strokeRect(w.x, w.y, w.w, w.h);
     }
 
-    // 7. Zombies & Vision Cones
+    // 7. Zombies
     for (let z of zombies) {
-      // Vision Cone
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(z.x, z.y);
@@ -1048,7 +1054,6 @@
       ctx.fill();
       ctx.restore();
 
-      // Hearing Ring for Blind Listeners
       if (z.type === 'listener') {
         ctx.beginPath();
         ctx.arc(z.x, z.y, 135, 0, Math.PI * 2);
@@ -1058,7 +1063,6 @@
         ctx.setLineDash([]);
       }
 
-      // Zombie Body
       ctx.save();
       ctx.translate(z.x, z.y);
       ctx.rotate(z.angle);
@@ -1067,7 +1071,6 @@
       ctx.arc(0, 0, z.r, 0, Math.PI * 2);
       ctx.fill();
 
-      // Zombie Outstretched Arms
       ctx.strokeStyle = z.type === 'listener' ? '#d8b4fe' : '#fca5a5';
       ctx.lineWidth = 4;
       ctx.beginPath();
@@ -1078,7 +1081,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // Alert Indicator (! or ?)
       if (z.state === 'CHASE' || z.state === 'INVESTIGATE') {
         ctx.fillStyle = z.state === 'CHASE' ? '#ef4444' : '#f59e0b';
         ctx.font = '900 18px "Noto Sans TC"';
@@ -1095,7 +1097,6 @@
     }
     ctx.rotate(player.angle);
 
-    // Flashlight / Gaze Direction
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.arc(0, 0, 50, -0.35, 0.35);
@@ -1103,7 +1104,6 @@
     ctx.fillStyle = 'rgba(56, 189, 248, 0.15)';
     ctx.fill();
 
-    // Survivor Body
     ctx.fillStyle = player.isSneaking ? '#38bdf8' : '#f8fafc';
     ctx.beginPath();
     ctx.arc(0, 0, player.r, 0, Math.PI * 2);
@@ -1112,16 +1112,15 @@
     ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    // Direction Nose
     ctx.fillStyle = '#0284c7';
     ctx.beginPath();
     ctx.arc(9, 0, 4, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
 
-    ctx.restore(); // End Camera Transform
+    ctx.restore();
 
-    // 9. Virtual Joystick Overlay (Screen Space)
+    // 9. Virtual Joystick Overlay
     if (joystick.active) {
       ctx.save();
       ctx.beginPath();
