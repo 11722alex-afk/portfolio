@@ -1,12 +1,12 @@
 {
-  "name": "末日潛行：餘燼求生",
-  "short_name": "末日潛行",
+  "name": "末日潛行：零號偽裝",
+  "short_name": "零號偽裝",
   "start_url": "./game.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
   "icons": [
     {
       "src": "icon.png",
