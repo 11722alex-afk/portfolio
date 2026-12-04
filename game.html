@@ -109,7 +109,7 @@
         </div>
       </div>
 
-      <!-- 第二排：隨身中小物品欄（可直接點擊使用）＋ 高對比提示按鈕 -->
+      <!-- 第二排：隨身中小物品欄（面罩點1次戴上、連點2次卸下）＋ 提示按鈕 -->
       <div class="flex items-center justify-between border-t border-slate-800 pt-1.5 gap-2">
         <div class="pointer-events-auto flex items-center gap-1.5 flex-wrap flex-1" id="hud-gear-list"></div>
         <button id="btn-toggle-quest" type="button" class="pointer-events-auto shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400 text-amber-200 font-black text-xs shadow">
@@ -126,7 +126,7 @@
       </div>
       <div id="quest-items" class="space-y-1.5 text-slate-100 font-medium leading-relaxed"></div>
       <div class="text-[11px] text-amber-200/90 border-t border-slate-800 pt-1.5">
-        操作：點 1 次欄位＝拿取／揮斧；連點 2 次欄位＝卸下放地上；點擊上方 HUD 物品可直接使用。
+        操作：點 1 次＝拿取／戴上面罩／揮斧；連點 2 次＝卸下；按住地上物品拖進左上【背】＝純收納不使用。
       </div>
     </div>
 
@@ -135,7 +135,7 @@
     </div>
   </div>
 
-  <!-- 左上角：1. 背包欄位（背） -->
+  <!-- 左上角：1. 背包欄位（背）— 同時支援拖放物品進背包 -->
   <div id="slot-back-wrap" class="hidden absolute top-32 left-3 z-10 pointer-events-auto">
     <button id="btn-slot-back" type="button" class="btn-touch w-16 h-16 rounded-2xl bg-slate-900/90 border-2 border-slate-600 text-slate-300 flex flex-col items-center justify-center shadow-xl backdrop-blur-sm">
       <span id="slot-back-icon" class="text-xl">🎒</span>
@@ -161,19 +161,16 @@
 
   <!-- 底部右下角：環境互動鈕 + 4. 潛行 & 5. 衝刺（直向 1 排） -->
   <div id="controls" class="hidden absolute bottom-5 right-3.5 flex flex-col items-center gap-2.5 z-10 pointer-events-auto">
-    <!-- 靠近門/顯微鏡/電腦/中小物品時的互動按鈕 -->
     <button id="btn-interact" type="button" class="hidden btn-touch pulse-ring w-16 h-16 rounded-full bg-amber-500 border-2 border-amber-200 text-slate-950 flex flex-col items-center justify-center shadow-xl">
       <span id="btn-interact-icon" class="text-xl">👁️</span>
       <span id="btn-interact-label" class="text-[10px] font-black mt-0.5">互動</span>
     </button>
 
-    <!-- 4. 潛行 -->
     <button id="btn-sneak" type="button" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-sky-500/60 text-sky-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
       <span class="text-lg">🤫</span>
       <span class="text-[11px] font-bold">潛行</span>
     </button>
 
-    <!-- 5. 衝刺 -->
     <button id="btn-sprint" type="button" class="btn-touch w-16 h-16 rounded-full bg-slate-900/90 border-2 border-amber-500/60 text-amber-300 flex flex-col items-center justify-center shadow-lg backdrop-blur-sm">
       <span class="text-lg">⚡</span>
       <span class="text-[11px] font-bold">衝刺</span>
@@ -189,7 +186,7 @@
   <div id="screen-start" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-6 z-30 overflow-y-auto">
     <div class="mt-4">
       <div class="inline-block px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-600/60 text-sky-300 text-xs font-bold tracking-wider mb-2">
-        明亮科幻像素版 · 負重與雙手裝備系統
+        明亮科幻像素版 · 拖曳收納與穿戴系統
       </div>
       <h1 class="text-3xl font-black text-white tracking-tight leading-tight">
         末日潛行：<span class="text-amber-500">零號偽裝</span>
@@ -200,11 +197,10 @@
     </div>
 
     <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2 text-xs my-3">
-      <div class="font-bold text-amber-400 text-sm">裝備與物品分級規則：</div>
+      <div class="font-bold text-amber-400 text-sm">最新操作規則：</div>
       <div id="asset-load-status" class="text-emerald-400 font-bold">✅ 已就緒（點擊下方按鈕立即進入）</div>
-      <div class="text-slate-200">• <strong class="text-white">大物品（背包／消防斧）：</strong>靠近時點 1 次左上【背】或兩側【左／右手】拿取；連點 2 次卸下放地上；持斧點 1 次揮擊。</div>
-      <div class="text-slate-200">• <strong class="text-white">中物品（防毒面罩／血清樣本）：</strong>面罩取得即自動戴上；血清樣本須先背上背包才能收納。</div>
-      <div class="text-slate-200">• <strong class="text-white">小物品（AI手機／研究資料）：</strong>無背包時最多帶 3 個；背上背包後容量無上限，點擊頂部 HUD 物品可直接使用。</div>
+      <div class="text-slate-200">• <strong class="text-white">大物品（背包／消防斧）：</strong>靠近時點 1 次左上【背】或兩側【左／右手】拿取（點哪隻手就用哪隻手拿）；連點 2 次卸下放地上。</div>
+      <div class="text-slate-200">• <strong class="text-white">拖進背包 vs 直接使用：</strong>靠近物品時按住物品圖示拖進左上【背】欄位＝純收納不使用；點 1 次面罩＝取得並戴上，在 HUD 連點 2 次面罩＝卸下收進背包。</div>
     </div>
 
     <button id="btn-start" type="button" onclick="window.__startGame && window.__startGame()" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 text-white font-black text-lg shadow-lg tracking-wide">
@@ -371,14 +367,16 @@
     return true;
   }
 
-  function drawRegionSprite(sheet, nx, ny, nw, nh, dx, dy, drawW, drawH) {
+  function drawRegionSprite(sheet, nx, ny, nw, nh, dx, dy, drawW, drawH, flipX = false, anchorY = 0.5) {
     if (!sheet) return false;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
+    ctx.translate(dx, dy);
+    if (flipX) ctx.scale(-1, 1);
     ctx.drawImage(
       sheet,
       nx * sheet.width, ny * sheet.height, nw * sheet.width, nh * sheet.height,
-      dx - drawW / 2, dy - drawH / 2, drawW, drawH
+      -drawW / 2, -drawH * anchorY, drawW, drawH
     );
     ctx.restore();
     return true;
@@ -451,7 +449,6 @@
     el.addEventListener('click', wrapped);
   }
 
-  // 支援「點 1 次執行動作」與「連點 2 次執行卸下」的雙擊識別器
   function bindSingleAndDoubleTap(el, onSingleTap, onDoubleTap) {
     if (!el) return;
     let lastRaw = 0;
@@ -460,17 +457,15 @@
 
     const handlePress = (e) => {
       const now = Date.now();
-      if (now - lastRaw < 90) return; // 過濾 pointerdown+touchstart 同次觸發
+      if (now - lastRaw < 90) return;
       lastRaw = now;
       if (e && e.cancelable) e.preventDefault();
 
       if (now - lastTapTime < 340) {
-        // 連點 2 次
         clearTimeout(singleTimer);
         lastTapTime = 0;
         onDoubleTap();
       } else {
-        // 可能是第 1 次點擊，等待 220ms 確認是否為連點；若為揮斧等即時動作可立即響應
         lastTapTime = now;
         singleTimer = setTimeout(() => {
           lastTapTime = 0;
@@ -500,12 +495,6 @@
   // ==========================================
   // 3. ITEM CLASSIFICATION & INVENTORY SYSTEM
   // ==========================================
-  // 物品分類：
-  // micro (極小): 高階安全權限晶片（直接注射進右手臂，HUD永久顯示）
-  // small (小物品): AI手機、偽裝血清假設資料、打擊血清研發進度（無背包限3個，有背包無上限）
-  // medium (中物品): 防毒面罩（可穿戴，取得即戴上）、打擊病毒血清樣本（非穿戴，須有背包）
-  // large (大物品): 筆電包（只能進背包欄）、消防斧（進左手或右手）
-
   let gameState = 'START';
   let currentScene = 1;
   let scene2Unlocked = false;
@@ -513,16 +502,17 @@
   let lastLocationName = '';
 
   const inventory = {
-    backSlot: null,      // null or { id: 'laptop_bag', name: '筆電包', icon: '💼' }
-    leftHand: null,      // null or { id: 'fire_axe', name: '消防斧', icon: '🪓' }
-    rightHand: null,     // null or { id: 'fire_axe', name: '消防斧', icon: '🪓' }
+    backSlot: null,
+    leftHand: null,
+    rightHand: null,
     microItems: [
       { id: 'bio_chip', name: '右臂權限晶片', icon: '💉', desc: '【極小物品・已植入右手臂】\n高階安全生物識別晶片，靠近授權氣密門可直接刷臂感應開啟。' }
     ],
     smallItems: [
       { id: 'ai_phone', name: 'AI手機', icon: '📱', desc: '【小物品・隨身設備】\n實驗室內部加密通訊終端，目前外部訊號受到地下屏蔽干擾，可隨時檢視備份的離線日誌。' }
     ],
-    mediumItems: [] // e.g. gas_mask (wearable), antiviral_serum (requires backpack)
+    // mediumItems 裡 wearable 物品新增 equipped 屬性：true=戴上使用中，false=放進背包不使用
+    mediumItems: []
   };
 
   const storyFlags = {
@@ -534,7 +524,7 @@
   };
 
   function hasGasMaskEquipped() {
-    return inventory.mediumItems.some(i => i.id === 'gas_mask');
+    return inventory.mediumItems.some(i => i.id === 'gas_mask' && i.equipped === true);
   }
   function hasFireAxeEquipped() {
     return (inventory.leftHand && inventory.leftHand.id === 'fire_axe') ||
@@ -571,8 +561,8 @@
       w: 800,
       h: 1450,
       walls: [],
-      groundItems: [],   // 可撿拾／可放下的大、中、小物品
-      interactables: [], // 固定環境設備（顯微鏡、破裂籠舍）
+      groundItems: [],
+      interactables: [],
       animals: [],
       doorNorth: { x: 340, y: 940, w: 120, h: 28, open: false },
       portalTo2: { x: 400, y: 110, r: 46 }
@@ -593,6 +583,16 @@
     originX: 0, originY: 0, currX: 0, currY: 0,
     dx: 0, dy: 0, maxR: 48
   };
+
+  // Drag-into-backpack state
+  const dragState = {
+    active: false,
+    touchId: null,
+    item: null,
+    screenX: 0,
+    screenY: 0
+  };
+
   const keys = {};
 
   function showToast(msg, duration = 3400) {
@@ -610,6 +610,9 @@
     joystick.touchId = null;
     joystick.dx = 0;
     joystick.dy = 0;
+    dragState.active = false;
+    dragState.touchId = null;
+    dragState.item = null;
     dialogIcon.textContent = icon;
     dialogTitle.textContent = title;
     dialogBody.textContent = body;
@@ -646,7 +649,6 @@
 
     s1.doorNorth = { x: 340, y: 940, w: 120, h: 28, open: false };
 
-    // 場景1 固定環境設施
     s1.interactables = [
       {
         id: 'microscope', x: 400, y: 1250, r: 28, icon: '🔬', label: '觀察顯微鏡/監控',
@@ -671,7 +673,6 @@
       }
     ];
 
-    // 場景1 可拾取物品（依大、中、小分類）
     s1.groundItems = [
       {
         id: 'laptop_bag', name: '筆電包', size: 'large', subType: 'backpack',
@@ -679,18 +680,17 @@
         desc: '【大物品・背包類】\n炭黑色戶外機能筆電包（內含超薄 AI 筆電與個人物品），背上後可大幅擴充小物品與中物品攜帶空間。'
       },
       {
-        id: 'gas_mask', name: '防毒面罩', size: 'medium', wearable: true,
+        id: 'gas_mask', name: '防毒面罩', size: 'medium', wearable: true, equipped: false,
         x: 620, y: 1080, r: 26, icon: '😷', spriteType: 'mask',
-        desc: '【中物品・可穿戴裝備】\n雙濾毒罐防毒面罩，取得後直接配戴於臉部，可完全過濾無色無味的空氣傳染病毒。'
+        desc: '【中物品・可穿戴裝備】\n雙濾毒罐防毒面罩。點 1 次＝戴上使用；連點 2 次＝卸下收進背包不使用；拖進背包＝直接放好不使用。'
       },
       {
         id: 'fire_axe', name: '消防斧', size: 'large', subType: 'weapon',
         x: 95, y: 1350, r: 28, icon: '🪓', spriteType: 'axe_box',
-        desc: '【大物品・雙手武器】\n紅色金屬緊急消防斧，需用左手或右手握持，點擊握持手欄位可進行揮斧物理擊退。'
+        desc: '【大物品・雙手武器】\n紅色金屬緊急消防斧，點【左手】或【右手】即由該手握持，點擊握持手欄位可進行揮斧物理擊退。'
       }
     ];
 
-    // 地下連通道動物（修正 8x9 網格座標）
     s1.animals = [
       { id: 'monkey1', type: 'monkey', name: '異常實驗獼猴', x: 320, y: 740, r: 15, hp: 30, maxHp: 30, speed: 125, aggro: true, stunTimer: 0, angle: 0, animTime: 0 },
       { id: 'dog1', type: 'dog', name: '異常實驗獵犬', x: 480, y: 560, r: 17, hp: 45, maxHp: 45, speed: 138, aggro: true, stunTimer: 0, angle: Math.PI, animTime: 0 },
@@ -699,7 +699,6 @@
       { id: 'rabbit2', type: 'rabbit', name: '實驗白兔', x: 310, y: 460, r: 12, hp: 10, maxHp: 10, speed: 38, aggro: false, stunTimer: 0, angle: -0.8, animTime: 0 }
     ];
 
-    // SCENE 2: B棟主實驗室
     const s2 = scenes[2];
     s2.walls = [
       { x: 0, y: 0, w: 1100, h: 30 },
@@ -769,12 +768,12 @@
   }
 
   // ==========================================
-  // 4. PICKUP, DROP & SLOT ACTION LOGIC
+  // 4. PICKUP, DRAG-TO-BAG & SLOT ACTION LOGIC
   // ==========================================
   function getNearbyGroundItem(filterFn = null) {
     const sc = scenes[currentScene];
     let best = null;
-    let bestDist = 52;
+    let bestDist = 56;
     for (let item of sc.groundItems) {
       if (filterFn && !filterFn(item)) continue;
       const d = Math.hypot(player.x - item.x, player.y - item.y);
@@ -799,6 +798,30 @@
     sc.groundItems.push(item);
   }
 
+  // 拖曳放進背包（pure storage without using/wearing）
+  function storeItemIntoBackpackByDrag(item) {
+    if (item.size === 'large') {
+      showToast('⚠️ 大物品無法塞進背包內！');
+      return;
+    }
+    if (!inventory.backSlot) {
+      showToast('⚠️ 你尚未背上背包，無法拖進背包收納！');
+      return;
+    }
+    if (item.size === 'small') {
+      removeGroundItem(item);
+      inventory.smallItems.push(item);
+      updateAllUI();
+      showToast(`🎒 已將【${item.name}】拖進背包放好。`);
+    } else if (item.size === 'medium') {
+      removeGroundItem(item);
+      if (item.wearable) item.equipped = false; // 放好不使用
+      inventory.mediumItems.push(item);
+      updateAllUI();
+      showToast(`🎒 已將【${item.name}】拖進背包收好（未使用）。`);
+    }
+  }
+
   // 左上【背（背包欄）】點 1 次 / 連點 2 次
   bindSingleAndDoubleTap(
     btnSlotBack,
@@ -810,20 +833,18 @@
           removeGroundItem(bag);
           inventory.backSlot = bag;
           updateAllUI();
-          showToast('🎒 已背上【筆電包】，小物品容量限制已解除，且可收納中物品！');
+          showToast('🎒 已背上【筆電包】，可拖曳物品進背包或攜帶更多物資！');
         } else {
           showToast('附近沒有可背負的背包類大物品。');
         }
       }
-      // 背著背包時點 1 次先不定義（依需求保留）
     },
     () => {
       if (gameState !== 'PLAYING') return;
       if (inventory.backSlot) {
-        // 檢查卸下背包後小物品是否超過 3 個，或包內是否有非穿戴中物品
-        const nonWearableMed = inventory.mediumItems.filter(i => !i.wearable);
-        if (inventory.smallItems.length > 3 || nonWearableMed.length > 0) {
-          showToast('⚠️ 背包內仍裝有超過 3 個小物品或「打擊病毒血清」，無法直接卸下！', 3200);
+        const storedMed = inventory.mediumItems.filter(i => !i.wearable || !i.equipped);
+        if (inventory.smallItems.length > 3 || storedMed.length > 0) {
+          showToast('⚠️ 背包內仍裝有超過 3 個小物品或未穿戴的中物品，無法直接卸下！', 3200);
           return;
         }
         const dropped = inventory.backSlot;
@@ -835,26 +856,33 @@
     }
   );
 
-  // 拿取大物品（優先填滿左手，再填滿右手）
-  function pickupLargeWeaponToHands() {
+  // 修正 3：指定「左手」或「右手」拿取大物品，點哪隻手就用哪隻手拿
+  function pickupLargeWeaponToSpecificHand(handKey) {
     const item = getNearbyGroundItem(i => i.size === 'large' && i.subType !== 'backpack');
     if (!item) return false;
-    if (!inventory.leftHand) {
-      removeGroundItem(item);
-      inventory.leftHand = item;
-      updateAllUI();
-      showToast(`✋ 已用【左手】拿起 ${item.name}！`);
+
+    if (handKey === 'left') {
+      if (!inventory.leftHand) {
+        removeGroundItem(item);
+        inventory.leftHand = item;
+        updateAllUI();
+        showToast(`✋ 已用【左手】拿起 ${item.name}！`);
+      } else {
+        showToast('⚠️ 左手已經握著物品了！');
+      }
       return true;
-    } else if (!inventory.rightHand) {
-      removeGroundItem(item);
-      inventory.rightHand = item;
-      updateAllUI();
-      showToast(`🤚 已用【右手】拿起 ${item.name}！`);
-      return true;
-    } else {
-      showToast('⚠️ 左手與右手都已握持大物品（最多手持 2 個）！');
+    } else if (handKey === 'right') {
+      if (!inventory.rightHand) {
+        removeGroundItem(item);
+        inventory.rightHand = item;
+        updateAllUI();
+        showToast(`🤚 已用【右手】拿起 ${item.name}！`);
+      } else {
+        showToast('⚠️ 右手已經握著物品了！');
+      }
       return true;
     }
+    return false;
   }
 
   function swingFireAxe() {
@@ -888,12 +916,12 @@
     }
   }
 
-  // 左手欄位：點 1 次（靠近大物品拿取，或手持消防斧揮擊）；連點 2 次卸下
+  // 左手欄位：點 1 次（靠近大物品用左手拿取，或左手持斧揮擊）；連點 2 次卸下左手
   bindSingleAndDoubleTap(
     btnSlotLeft,
     () => {
       if (gameState !== 'PLAYING') return;
-      if (pickupLargeWeaponToHands()) return;
+      if (pickupLargeWeaponToSpecificHand('left')) return;
       if (inventory.leftHand && inventory.leftHand.id === 'fire_axe') {
         swingFireAxe();
       } else {
@@ -912,12 +940,12 @@
     }
   );
 
-  // 右手欄位：點 1 次（靠近大物品拿取，或手持消防斧揮擊）；連點 2 次卸下
+  // 右手欄位：點 1 次（靠近大物品用右手拿取，或右手持斧揮擊）；連點 2 次卸下右手
   bindSingleAndDoubleTap(
     btnSlotRight,
     () => {
       if (gameState !== 'PLAYING') return;
-      if (pickupLargeWeaponToHands()) return;
+      if (pickupLargeWeaponToSpecificHand('right')) return;
       if (inventory.rightHand && inventory.rightHand.id === 'fire_axe') {
         swingFireAxe();
       } else {
@@ -936,7 +964,7 @@
     }
   );
 
-  // 拾取中物品與小物品（透過互動按鈕點 1 次觸發）
+  // 點 1 次環境互動鈕拿取中／小物品（點 1 次面罩＝取得並立即戴上使用）
   function pickupSmallOrMediumItem(item) {
     if (item.size === 'small') {
       if (!inventory.backSlot && inventory.smallItems.length >= 3) {
@@ -949,13 +977,12 @@
       showToast(`已將小物品【${item.name}】收進隨身物品欄！`);
     } else if (item.size === 'medium') {
       if (item.wearable) {
-        // 可穿戴中物品（防毒面罩）不需背包，取得即戴上
         removeGroundItem(item);
+        item.equipped = true; // 點 1 次拿取即戴上使用
         inventory.mediumItems.push(item);
         updateAllUI();
-        showToast(`😷 已取得並立即戴上【${item.name}】，可抵禦無色無味空氣污染！`);
+        showToast(`😷 已取得並戴上【${item.name}】（使用中），連點 2 次可卸下收進背包！`);
       } else {
-        // 非穿戴中物品（打擊病毒血清樣本）必須先背背包
         if (!inventory.backSlot) {
           showToast(`⚠️ 【${item.name}】屬於中物品，必須先背上「筆電包」才能收納攜帶！`, 3500);
           return;
@@ -988,7 +1015,6 @@
   }
 
   function updateAllUI() {
-    // 1. Update Back / Left / Right Slots
     if (inventory.backSlot) {
       btnSlotBack.className = 'btn-touch w-16 h-16 rounded-2xl bg-amber-950/90 border-2 border-amber-400 text-amber-200 flex flex-col items-center justify-center shadow-xl';
       slotBackIcon.textContent = inventory.backSlot.icon;
@@ -1019,7 +1045,7 @@
       slotRightLabel.textContent = '右手：空';
     }
 
-    // 2. HUD Small / Micro / Medium Items (大物品不顯示於 HUD)
+    // HUD 物品列（支援面罩點 1 次戴上使用、連點 2 次卸下收進背包）
     hudGearList.innerHTML = '';
     const allHudItems = [
       ...inventory.microItems,
@@ -1029,15 +1055,56 @@
     for (let item of allHudItems) {
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'btn-touch px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[11px] font-bold flex items-center gap-1';
-      btn.textContent = `${item.icon} ${item.name}`;
-      bindInstantTap(btn, () => {
-        openDialog(item.icon, item.name, item.desc);
-      });
+
+      if (item.wearable) {
+        if (item.equipped) {
+          btn.className = 'btn-touch px-2 py-0.5 rounded bg-emerald-900/90 text-emerald-200 border border-emerald-400 text-[11px] font-bold flex items-center gap-1';
+          btn.textContent = `${item.icon} ${item.name}(使用中)`;
+        } else {
+          btn.className = 'btn-touch px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-600 text-[11px] font-bold flex items-center gap-1';
+          btn.textContent = `${item.icon} ${item.name}(包內)`;
+        }
+
+        bindSingleAndDoubleTap(
+          btn,
+          () => {
+            // 點 1 次面罩 = 使用（戴上）
+            if (!item.equipped) {
+              item.equipped = true;
+              updateAllUI();
+              showToast(`😷 已戴上【${item.name}】，空氣過濾啟動！`);
+            } else {
+              openDialog(item.icon, `${item.name}（配戴中）`, item.desc);
+            }
+          },
+          () => {
+            // 連點 2 次面罩 = 卸下（收進背包不使用，無背包則放回地上）
+            if (item.equipped) {
+              item.equipped = false;
+              if (!inventory.backSlot) {
+                const idx = inventory.mediumItems.indexOf(item);
+                if (idx !== -1) inventory.mediumItems.splice(idx, 1);
+                dropItemToGround(item);
+                updateAllUI();
+                showToast(`😷 已卸下【${item.name}】並放回地上（無背包可收納）。`);
+              } else {
+                updateAllUI();
+                showToast(`😷 已連點 2 次卸下【${item.name}】收進背包（目前未使用）。`);
+              }
+            }
+          }
+        );
+      } else {
+        btn.className = 'btn-touch px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 text-[11px] font-bold flex items-center gap-1';
+        btn.textContent = `${item.icon} ${item.name}`;
+        bindInstantTap(btn, () => {
+          openDialog(item.icon, item.name, item.desc);
+        });
+      }
+
       hudGearList.appendChild(btn);
     }
 
-    // 3. Capacity & High-Contrast Hint Panel
     const smallCount = inventory.smallItems.length;
     hudBagCap.textContent = inventory.backSlot
       ? `小物品：${smallCount}（背包已擴容）`
@@ -1047,8 +1114,8 @@
     let html = '';
     if (currentScene === 1) {
       html += `<div>${check(!!inventory.backSlot)} 靠近筆電包點左上【背】背上背包（連點 2 次卸下）</div>`;
-      html += `<div>${check(hasGasMaskEquipped())} 拿取並戴上「防毒面罩」（中物品・可穿戴）</div>`;
-      html += `<div>${check(hasFireAxeEquipped())} 靠近消防斧點【左手/右手】握持（點 1 次揮斧）</div>`;
+      html += `<div>${check(hasGasMaskEquipped())} 拿取防毒面罩（點 1 次戴上、連點 2 次卸下、拖進背包純收納）</div>`;
+      html += `<div>${check(hasFireAxeEquipped())} 靠近消防斧點【左手】或【右手】握持（點 1 次揮斧）</div>`;
       html += `<div>${check(storyFlags.inspectedCages)} 調查連通道破裂籠舍的異常指令</div>`;
       html += `<div>${check(scene2Unlocked)} 抵達通道盡頭進入「B棟主實驗室」</div>`;
     } else {
@@ -1099,7 +1166,7 @@
 
       if (!hasGasMaskEquipped()) {
         openDialog('⚠️', '警告：無色無味空氣污染區！',
-          'B 棟主實驗室空氣中瀰漫著無色無味的致命病原氣溶膠！\n你目前【未配戴防毒面罩】，生命值將持續快速流失！\n\n請立即由下方入口返回地下連通道，回 A 棟分支實驗室拿取防毒面罩！'
+          'B 棟主實驗室空氣中瀰漫著無色無味的致命病原氣溶膠！\n你目前【未配戴防毒面罩】（若放在背包內請點 1 次戴上），生命值將持續快速流失！'
         );
       } else {
         showToast('已進入 B 棟主實驗室（防毒面罩運作正常，空氣過濾中）');
@@ -1130,19 +1197,45 @@
   }
 
   // ==========================================
-  // 6. MOVEMENT & INTERACT CONTROLS
+  // 6. MOVEMENT, DRAG-TO-BAG & INTERACT CONTROLS
   // ==========================================
   canvas.addEventListener('touchstart', (e) => {
     if (gameState !== 'PLAYING') return;
+    const rect = canvas.getBoundingClientRect();
+    const sc = scenes[currentScene];
+
     for (let touch of e.changedTouches) {
+      const sx = touch.clientX - rect.left;
+      const sy = touch.clientY - rect.top;
+      const wx = sx + camera.x;
+      const wy = sy + camera.y;
+
+      // 優先檢查是否按住主角附近的地上中小物品（拖進左上背包）
+      let grabbedItem = null;
+      for (let item of sc.groundItems) {
+        if (item.size === 'large') continue;
+        if (Math.hypot(wx - item.x, wy - item.y) < 36 && Math.hypot(player.x - item.x, player.y - item.y) < 70) {
+          grabbedItem = item;
+          break;
+        }
+      }
+
+      if (grabbedItem && !dragState.active) {
+        dragState.active = true;
+        dragState.touchId = touch.identifier;
+        dragState.item = grabbedItem;
+        dragState.screenX = sx;
+        dragState.screenY = sy;
+        continue;
+      }
+
       if (touch.clientX < window.innerWidth * 0.72 && joystick.touchId === null) {
-        const rect = canvas.getBoundingClientRect();
         joystick.active = true;
         joystick.touchId = touch.identifier;
-        joystick.originX = touch.clientX - rect.left;
-        joystick.originY = touch.clientY - rect.top;
-        joystick.currX = joystick.originX;
-        joystick.currY = joystick.originY;
+        joystick.originX = sx;
+        joystick.originY = sy;
+        joystick.currX = sx;
+        joystick.currY = sy;
         joystick.dx = 0;
         joystick.dy = 0;
       }
@@ -1152,9 +1245,15 @@
   canvas.addEventListener('touchmove', (e) => {
     if (gameState !== 'PLAYING') return;
     e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+
     for (let touch of e.changedTouches) {
+      if (dragState.active && touch.identifier === dragState.touchId) {
+        dragState.screenX = touch.clientX - rect.left;
+        dragState.screenY = touch.clientY - rect.top;
+        continue;
+      }
       if (touch.identifier === joystick.touchId) {
-        const rect = canvas.getBoundingClientRect();
         joystick.currX = touch.clientX - rect.left;
         joystick.currY = touch.clientY - rect.top;
         let vx = joystick.currX - joystick.originX;
@@ -1172,6 +1271,20 @@
 
   function endTouch(e) {
     for (let touch of e.changedTouches) {
+      if (dragState.active && touch.identifier === dragState.touchId) {
+        // 檢查是否放開在左上角【背（背包欄）】區域內
+        const bagRect = btnSlotBack.getBoundingClientRect();
+        const wrapRect = wrapper.getBoundingClientRect();
+        const bx = bagRect.left - wrapRect.left + bagRect.width / 2;
+        const by = bagRect.top - wrapRect.top + bagRect.height / 2;
+        if (Math.hypot(dragState.screenX - bx, dragState.screenY - by) < 55) {
+          storeItemIntoBackpackByDrag(dragState.item);
+        }
+        dragState.active = false;
+        dragState.touchId = null;
+        dragState.item = null;
+        continue;
+      }
       if (touch.identifier === joystick.touchId) {
         joystick.active = false;
         joystick.touchId = null;
@@ -1221,7 +1334,7 @@
     if (currentEnvContext.type === 'door') {
       scenes[1].doorNorth.open = true;
       storyFlags.northDoorOpened = true;
-      showToast('💉 右手臂安全晶片感應成功，北側氣密門已開啟！');
+      showToast('💉 右手臂安全晶片感應成功，北側氣密滑門已全開啟！');
     } else if (currentEnvContext.type === 'portal1to2') {
       if (!scene2Unlocked) {
         scene2Unlocked = true;
@@ -1375,7 +1488,6 @@
       player.animTime = 0;
     }
 
-    // Update Animals in Scene 1
     if (currentScene === 1) {
       for (let a of scenes[1].animals) {
         if (a.stunTimer > 0) {
@@ -1416,9 +1528,8 @@
       }
     }
 
-    // Highlight Back / Hand Slots when near matching Large Item
     const nearBag = !inventory.backSlot && getNearbyGroundItem(i => i.size === 'large' && i.subType === 'backpack');
-    if (nearBag) {
+    if (nearBag || dragState.active) {
       btnSlotBack.classList.add('pulse-ring', 'border-amber-400');
     } else {
       btnSlotBack.classList.remove('pulse-ring');
@@ -1432,14 +1543,13 @@
       btnSlotLeft.classList.remove('pulse-ring');
       if (!inventory.leftHand) btnSlotLeft.classList.remove('border-amber-400');
     }
-    if (nearWeapon && inventory.leftHand && !inventory.rightHand) {
+    if (nearWeapon && !inventory.rightHand) {
       btnSlotRight.classList.add('pulse-ring', 'border-amber-400');
     } else {
       btnSlotRight.classList.remove('pulse-ring');
       if (!inventory.rightHand) btnSlotRight.classList.remove('border-amber-400');
     }
 
-    // Detect Environmental / Small & Medium Item Context
     currentEnvContext = null;
     const sc = scenes[currentScene];
 
@@ -1485,7 +1595,7 @@
         btnInteractLabel.textContent = '回連通道';
       } else if (currentEnvContext.type === 'small_or_med') {
         btnInteractIcon.textContent = currentEnvContext.target.icon;
-        btnInteractLabel.textContent = `拿${currentEnvContext.target.name.slice(0, 3)}`;
+        btnInteractLabel.textContent = currentEnvContext.target.wearable ? '戴上面罩' : `拿${currentEnvContext.target.name.slice(0, 3)}`;
       } else {
         btnInteractIcon.textContent = currentEnvContext.target.icon;
         btnInteractLabel.textContent = currentEnvContext.target.label.slice(0, 4);
@@ -1505,7 +1615,7 @@
   }
 
   // ==========================================
-  // 8. PIXEL ART RENDERER (FIXED 8x9 ANIMAL GRID)
+  // 8. PIXEL ART RENDERER (ALL 5 VISUAL FIXES)
   // ==========================================
   function drawPlayerSprite() {
     const frame = player.isMoving ? (Math.floor(player.animTime) % 3) : 0;
@@ -1514,9 +1624,13 @@
     const w = 52;
     const h = 68;
 
+    // 修正 3：若僅右手拿消防斧，左右向或正面向依左右手自動鏡像翻轉
     if (hasFireAxeEquipped() && sprites.alexGear) {
+      const onlyRightHandAxe = (!inventory.leftHand || inventory.leftHand.id !== 'fire_axe') &&
+                               (inventory.rightHand && inventory.rightHand.id === 'fire_axe');
       const col = isSide ? (3 + frame) : frame;
-      if (drawGridSprite(sprites.alexGear, 6, 4, col, 1, player.x, player.y, w, h, flipLeft)) return;
+      const flip = isSide ? flipLeft : onlyRightHandAxe;
+      if (drawGridSprite(sprites.alexGear, 6, 4, col, 1, player.x, player.y, w, h, flip)) return;
     }
 
     if (hasGasMaskEquipped() && sprites.alexGear) {
@@ -1524,12 +1638,18 @@
       if (drawGridSprite(sprites.alexGear, 6, 4, col, 0, player.x, player.y, w, h, flipLeft)) return;
     }
 
+    // 修正 1：alex_backpack.jpg 背背包正確座標（第1列0~2正面背背包、第2列0~2背面背背包、第1列3~5右側背背包）
     if (inventory.backSlot && sprites.alexBackpack) {
       let row = 0, col = frame, flip = false;
-      if (player.facing === 'down') { row = 0; col = frame; }
-      else if (player.facing === 'up') { row = 1; col = frame; }
-      else if (player.facing === 'right') { row = 0; col = 3 + frame; }
-      else if (player.facing === 'left') { row = 0; col = 3 + frame; flip = true; }
+      if (player.facing === 'down') {
+        row = 0; col = frame;
+      } else if (player.facing === 'up') {
+        row = 1; col = frame;
+      } else if (player.facing === 'right') {
+        row = 0; col = 3 + frame; flip = false;
+      } else if (player.facing === 'left') {
+        row = 0; col = 3 + frame; flip = true;
+      }
       if (drawGridSprite(sprites.alexBackpack, 6, 4, col, row, player.x, player.y, w, h, flip)) return;
     }
 
@@ -1550,21 +1670,36 @@
     ctx.restore();
   }
 
+  // 修正 2：精準包圍盒座標裁切 lab_animals.jpg，徹底解決動物切半與跳動
   function drawAnimalSprite(a) {
-    // lab_animals.jpg 實際為 8 欄 × 9 列
     const frame = Math.floor(a.animTime) % 2;
     const flipLeft = Math.cos(a.angle) < 0;
 
     if (sprites.labAnimals) {
       if (a.type === 'monkey') {
-        // 第 2 列 (row 1), 第 6~7 欄 (col 5, 6) 為異常科技頸圈獼猴奔跑幀
-        if (drawGridSprite(sprites.labAnimals, 8, 9, 5 + frame, 1, a.x, a.y, 48, 48, flipLeft, 0.65)) return;
+        // 異常科技頸圈獼猴奔跑幀（精準比例包圍盒）
+        const monkeyBoxes = [
+          [0.635, 0.115, 0.115, 0.105],
+          [0.635, 0.228, 0.120, 0.105]
+        ];
+        const b = monkeyBoxes[frame];
+        if (drawRegionSprite(sprites.labAnimals, b[0], b[1], b[2], b[3], a.x, a.y, 46, 44, flipLeft, 0.65)) return;
       } else if (a.type === 'dog') {
-        // 第 6 列 (row 5), 第 6~7 欄 (col 5, 6) 為異常科技頸圈獵犬奔跑幀
-        if (drawGridSprite(sprites.labAnimals, 8, 9, 5 + frame, 5, a.x, a.y, 52, 48, flipLeft, 0.65)) return;
+        // 異常科技頸圈獵犬奔跑幀（精準比例包圍盒）
+        const dogBoxes = [
+          [0.635, 0.565, 0.125, 0.105],
+          [0.765, 0.565, 0.125, 0.105]
+        ];
+        const b = dogBoxes[frame];
+        if (drawRegionSprite(sprites.labAnimals, b[0], b[1], b[2], b[3], a.x, a.y, 50, 44, flipLeft, 0.65)) return;
       } else if (a.type === 'rabbit') {
-        // 第 8 列 (row 7), 第 2~3 欄 (col 1, 2) 為白兔跳躍幀
-        if (drawGridSprite(sprites.labAnimals, 8, 9, 1 + frame, 7, a.x, a.y, 38, 38, flipLeft, 0.65)) return;
+        // 白兔跳躍幀（精準比例包圍盒）
+        const rabbitBoxes = [
+          [0.115, 0.785, 0.095, 0.100],
+          [0.215, 0.785, 0.095, 0.100]
+        ];
+        const b = rabbitBoxes[frame];
+        if (drawRegionSprite(sprites.labAnimals, b[0], b[1], b[2], b[3], a.x, a.y, 36, 38, flipLeft, 0.65)) return;
       }
     }
 
@@ -1647,13 +1782,15 @@
       ctx.fillStyle = 'rgba(14, 165, 233, 0.08)';
       ctx.fillRect(220, 30, 360, 910);
 
-      // North Airlock Door
+      // 修正 5：實驗室門改成「滑門全開啟」（門扇完全縮入兩側門框，中間通道完全暢通）
       const d = sc.doorNorth;
       if (sprites.labTilesFull) {
         if (!d.open) {
-          drawRegionSprite(sprites.labTilesFull, 0.01, 0.26, 0.22, 0.22, d.x + d.w / 2, d.y + 4, 128, 72);
+          // 關閉狀態氣密滑門
+          drawRegionSprite(sprites.labTilesFull, 0.01, 0.25, 0.22, 0.23, d.x + d.w / 2, d.y + 4, 134, 76);
         } else {
-          drawRegionSprite(sprites.labTilesFull, 0.26, 0.26, 0.24, 0.22, d.x + d.w / 2, d.y + 4, 128, 72);
+          // 全開狀態氣密滑門（取 lab_tiles_full.png.jpg 中門扇完全收進門框的無門扇拱框圖塊）
+          drawRegionSprite(sprites.labTilesFull, 0.70, 0.49, 0.10, 0.10, d.x + d.w / 2, d.y + 4, 134, 76);
         }
       } else if (!d.open) {
         ctx.fillStyle = '#0284c7';
@@ -1719,18 +1856,15 @@
       }
     }
 
-    // Draw Ground Items (大/中/小物品)
     for (let gItem of sc.groundItems) {
       drawItemIcon(gItem, gItem.x, gItem.y, gItem.r);
     }
 
-    // Draw Fixed Facilities
     for (let item of sc.interactables) {
       if (item.done) continue;
       drawItemIcon(item, item.x, item.y, item.r);
     }
 
-    // Walls
     for (let w of sc.walls) {
       ctx.fillStyle = '#475569';
       ctx.fillRect(w.x, w.y, w.w, w.h);
@@ -1741,7 +1875,6 @@
       ctx.strokeRect(w.x, w.y, w.w, w.h);
     }
 
-    // Axe slash arc
     if (player.swingTimer > 0) {
       ctx.save();
       ctx.translate(player.x, player.y);
@@ -1758,6 +1891,20 @@
     drawPlayerSprite();
 
     ctx.restore();
+
+    // Dragged item floating ghost
+    if (dragState.active && dragState.item) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(dragState.screenX, dragState.screenY, 24, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.85)';
+      ctx.fill();
+      ctx.font = '22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(dragState.item.icon, dragState.screenX, dragState.screenY);
+      ctx.restore();
+    }
 
     // Virtual Joystick
     if (joystick.active) {
