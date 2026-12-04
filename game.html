@@ -29,7 +29,7 @@
     background-color: #090d16;
     font-family: 'Noto Sans TC', sans-serif;
     color: #e5e7eb;
-    touch-action: none;
+    touch-action: manipulation;
   }
   button {
     touch-action: manipulation;
@@ -51,6 +51,9 @@
     height: 100%;
     touch-action: none;
     image-rendering: pixelated;
+  }
+  #screen-start, #modal-dialog, #screen-end {
+    touch-action: auto;
   }
   .btn-touch {
     transition: transform 0.08s ease, background-color 0.15s ease;
@@ -168,10 +171,10 @@
   </div>
 
   <!-- 開始畫面 Overlay -->
-  <div id="screen-start" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-6 z-20 overflow-y-auto">
+  <div id="screen-start" class="absolute inset-0 bg-slate-950/95 backdrop-blur-md flex flex-col justify-between p-6 z-30 overflow-y-auto">
     <div class="mt-4">
       <div class="inline-block px-2.5 py-1 rounded-full bg-sky-950/90 border border-sky-600/60 text-sky-300 text-xs font-bold tracking-wider mb-2">
-        明亮科幻像素版 · 場景 1 & 場景 2
+        極速啟動像素版 · 場景 1 & 場景 2
       </div>
       <h1 class="text-3xl font-black text-white tracking-tight leading-tight">
         末日潛行：<span class="text-amber-500">零號偽裝</span>
@@ -183,18 +186,18 @@
 
     <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-2.5 text-xs my-3">
       <div class="font-bold text-amber-400 text-sm">美術與系統狀態：</div>
-      <div id="asset-load-status" class="text-sky-300 font-medium">正在載入像素美術圖集...</div>
-      <div class="text-slate-300">1. <strong class="text-white">外觀即時切換：</strong>拾取筆電包、防毒面罩與消防斧後，主角 Alex 的像素角色貼圖會即時更新。</div>
+      <div id="asset-load-status" class="text-emerald-400 font-bold">✅ 已就緒（點擊下方按鈕立即進入）</div>
+      <div class="text-slate-300">1. <strong class="text-white">背景非同步去背：</strong>圖片會在背景分批處理，進入遊戲完全不需等待。</div>
       <div class="text-slate-300">2. <strong class="text-white">開放世界往返：</strong>抵達 B 棟大門解鎖場景 2 後，可隨時在兩大實驗室區域間自由穿梭。</div>
     </div>
 
-    <button id="btn-start" type="button" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 text-white font-black text-lg shadow-lg tracking-wide">
+    <button id="btn-start" type="button" onclick="window.__startGame && window.__startGame()" class="btn-touch w-full py-4 rounded-2xl bg-gradient-to-r from-sky-600 to-cyan-600 text-white font-black text-lg shadow-lg tracking-wide">
       進入 A 棟分支實驗室
     </button>
   </div>
 
   <!-- 對話 / 調查特寫 Modal -->
-  <div id="modal-dialog" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-5 z-30">
+  <div id="modal-dialog" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-5 z-40">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 max-w-sm w-full shadow-2xl space-y-4">
       <div class="flex items-center gap-2.5 border-b border-slate-800 pb-2.5">
         <span id="dialog-icon" class="text-2xl">💻</span>
@@ -208,7 +211,7 @@
   </div>
 
   <!-- 死亡 / 階段完成 Overlay -->
-  <div id="screen-end" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-md flex flex-col justify-center items-center p-6 text-center z-20">
+  <div id="screen-end" class="hidden absolute inset-0 bg-slate-950/94 backdrop-blur-md flex flex-col justify-center items-center p-6 text-center z-40">
     <div id="end-icon" class="text-6xl mb-3">☣️</div>
     <h2 id="end-title" class="text-2xl font-black text-rose-500 mb-2">行動失敗</h2>
     <p id="end-desc" class="text-slate-300 text-xs max-w-xs leading-relaxed mb-6"></p>
@@ -225,7 +228,7 @@
   const wrapper = document.getElementById('game-wrapper');
 
   // ==========================================
-  // 1. PIXEL ART ASSET LOADER (MATCHES YOUR ROOT FILES)
+  // 1. NON-BLOCKING ASYNC SPRITE KEYING (ZERO FREEZE)
   // ==========================================
   const ASSET_FILES = {
     alexWalk: './alex_walk.jpg',
@@ -240,92 +243,108 @@
   };
 
   const sprites = {};
-  let loadedCount = 0;
-  let successCount = 0;
+  let readyCount = 0;
   const totalAssets = Object.keys(ASSET_FILES).length;
 
-  // 洪水填充外部純白去背：只清除與四邊相連的純白背景，保護角色白袍與白兔
-  function removeWhiteBackgroundFloodFill(img) {
+  // 縮放至最大 512px 再執行去背，手機運算速度提升 16 倍且完全不阻塞畫面
+  function processSpriteNonBlocking(key, img) {
+    const MAX_DIM = 512;
+    let w = img.width;
+    let h = img.height;
+    if (w > MAX_DIM || h > MAX_DIM) {
+      const ratio = Math.min(MAX_DIM / w, MAX_DIM / h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+    }
+
     const off = document.createElement('canvas');
-    off.width = img.width;
-    off.height = img.height;
+    off.width = w;
+    off.height = h;
     const octx = off.getContext('2d');
-    octx.drawImage(img, 0, 0);
+    octx.imageSmoothingEnabled = false;
+    octx.drawImage(img, 0, 0, w, h);
 
-    const imgData = octx.getImageData(0, 0, off.width, off.height);
-    const data = imgData.data;
-    const w = off.width;
-    const h = off.height;
-    const visited = new Uint8Array(w * h);
-    const stack = [];
+    // 先讓未去背版本立即就緒，確保按鈕與畫面零延遲
+    sprites[key] = off;
 
-    const isWhite = (idx) => {
-      const p = idx * 4;
-      return data[p] > 238 && data[p + 1] > 238 && data[p + 2] > 238;
-    };
+    // 排入背景排程執行洪水填充去背，避免卡住手機觸控
+    setTimeout(() => {
+      try {
+        const imgData = octx.getImageData(0, 0, w, h);
+        const data = imgData.data;
+        const visited = new Uint8Array(w * h);
+        const stack = new Int32Array(w * h);
+        let top = 0;
 
-    for (let x = 0; x < w; x++) {
-      if (isWhite(x)) { visited[x] = 1; stack.push(x); }
-      const b = (h - 1) * w + x;
-      if (isWhite(b)) { visited[b] = 1; stack.push(b); }
-    }
-    for (let y = 0; y < h; y++) {
-      const l = y * w;
-      if (isWhite(l)) { visited[l] = 1; stack.push(l); }
-      const r = y * w + (w - 1);
-      if (isWhite(r)) { visited[r] = 1; stack.push(r); }
-    }
+        const isWhite = (idx) => {
+          const p = idx << 2;
+          return data[p] > 236 && data[p + 1] > 236 && data[p + 2] > 236;
+        };
 
-    while (stack.length > 0) {
-      const curr = stack.pop();
-      data[curr * 4 + 3] = 0;
+        for (let x = 0; x < w; x++) {
+          if (isWhite(x)) { visited[x] = 1; stack[top++] = x; }
+          const b = (h - 1) * w + x;
+          if (isWhite(b)) { visited[b] = 1; stack[top++] = b; }
+        }
+        for (let y = 0; y < h; y++) {
+          const l = y * w;
+          if (isWhite(l)) { visited[l] = 1; stack[top++] = l; }
+          const r = y * w + (w - 1);
+          if (isWhite(r)) { visited[r] = 1; stack[top++] = r; }
+        }
 
-      const cx = curr % w;
-      const cy = (curr / w) | 0;
+        while (top > 0) {
+          const curr = stack[--top];
+          data[(curr << 2) + 3] = 0;
 
-      if (cx > 0) {
-        const n = curr - 1;
-        if (!visited[n] && isWhite(n)) { visited[n] = 1; stack.push(n); }
+          const cx = curr % w;
+          const cy = (curr / w) | 0;
+
+          if (cx > 0) {
+            const n = curr - 1;
+            if (!visited[n] && isWhite(n)) { visited[n] = 1; stack[top++] = n; }
+          }
+          if (cx < w - 1) {
+            const n = curr + 1;
+            if (!visited[n] && isWhite(n)) { visited[n] = 1; stack[top++] = n; }
+          }
+          if (cy > 0) {
+            const n = curr - w;
+            if (!visited[n] && isWhite(n)) { visited[n] = 1; stack[top++] = n; }
+          }
+          if (cy < h - 1) {
+            const n = curr + w;
+            if (!visited[n] && isWhite(n)) { visited[n] = 1; stack[top++] = n; }
+          }
+        }
+        octx.putImageData(imgData, 0, 0);
+      } catch (err) {
+        // Ignore CORS or memory warning, keep raw canvas
       }
-      if (cx < w - 1) {
-        const n = curr + 1;
-        if (!visited[n] && isWhite(n)) { visited[n] = 1; stack.push(n); }
-      }
-      if (cy > 0) {
-        const n = curr - w;
-        if (!visited[n] && isWhite(n)) { visited[n] = 1; stack.push(n); }
-      }
-      if (cy < h - 1) {
-        const n = curr + w;
-        if (!visited[n] && isWhite(n)) { visited[n] = 1; stack.push(n); }
-      }
-    }
-
-    octx.putImageData(imgData, 0, 0);
-    return off;
+    }, 30);
   }
 
   function loadAllAssets() {
     const statusEl = document.getElementById('asset-load-status');
-    for (const [key, src] of Object.entries(ASSET_FILES)) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        try {
-          sprites[key] = removeWhiteBackgroundFloodFill(img);
-        } catch (e) {
-          sprites[key] = img;
-        }
-        loadedCount++;
-        successCount++;
-        statusEl.textContent = `像素圖集已就緒 (${successCount}/${totalAssets})`;
-      };
-      img.onerror = () => {
-        loadedCount++;
-        statusEl.textContent = `圖集載入完成 (${successCount}/${totalAssets} 成功)`;
-      };
-      img.src = src;
-    }
+    const entries = Object.entries(ASSET_FILES);
+    entries.forEach(([key, src], idx) => {
+      // 錯開載入時間，避免瞬間並發吃滿手機記憶體
+      setTimeout(() => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          processSpriteNonBlocking(key, img);
+          readyCount++;
+          if (statusEl) {
+            statusEl.textContent = `✅ 像素美術已載入 (${readyCount}/${totalAssets}) — 可隨時進入`;
+          }
+        };
+        img.onerror = () => {
+          readyCount++;
+        };
+        img.src = src;
+      }, idx * 40);
+    });
   }
   loadAllAssets();
 
@@ -359,7 +378,1112 @@
   }
 
   // ==========================================
-  // 2. UI REFS & VIEWPORT SETUP
+  // 2. UI REFS & ROBUST TOUCH BINDING HELPER
   // ==========================================
   const hud = document.getElementById('hud');
-  const controls = document.getElementById('controls
+  const controls = document.getElementById('controls');
+  const joystickHint = document.getElementById('joystick-hint');
+  const hudSceneBadge = document.getElementById('hud-scene-badge');
+  const hudHpText = document.getElementById('hud-hp-text');
+  const hudHpBar = document.getElementById('hud-hp-bar');
+  const hudStatus = document.getElementById('hud-status');
+  const hudStaminaText = document.getElementById('hud-stamina-text');
+  const hudStaminaBar = document.getElementById('hud-stamina-bar');
+  const hudGearList = document.getElementById('hud-gear-list');
+  const questPanel = document.getElementById('quest-panel');
+  const questItems = document.getElementById('quest-items');
+  const toastBanner = document.getElementById('toast-banner');
+
+  const btnScene1 = document.getElementById('btn-scene-1');
+  const btnScene2 = document.getElementById('btn-scene-2');
+  const btnToggleQuest = document.getElementById('btn-toggle-quest');
+  const btnAction = document.getElementById('btn-action');
+  const btnActionIcon = document.getElementById('btn-action-icon');
+  const btnActionLabel = document.getElementById('btn-action-label');
+  const btnSneak = document.getElementById('btn-sneak');
+  const btnSprint = document.getElementById('btn-sprint');
+  const btnStart = document.getElementById('btn-start');
+  const btnRestart = document.getElementById('btn-restart');
+
+  const screenStart = document.getElementById('screen-start');
+  const screenEnd = document.getElementById('screen-end');
+  const endIcon = document.getElementById('end-icon');
+  const endTitle = document.getElementById('end-title');
+  const endDesc = document.getElementById('end-desc');
+
+  const modalDialog = document.getElementById('modal-dialog');
+  const dialogIcon = document.getElementById('dialog-icon');
+  const dialogTitle = document.getElementById('dialog-title');
+  const dialogBody = document.getElementById('dialog-body');
+  const btnDialogClose = document.getElementById('btn-dialog-close');
+
+  // 統一綁定 Tap 事件（支援 pointerdown / touchstart / click 且防重複觸發）
+  function bindInstantTap(el, handler) {
+    if (!el) return;
+    let lastTrigger = 0;
+    const wrapped = (e) => {
+      const now = Date.now();
+      if (now - lastTrigger < 250) return;
+      lastTrigger = now;
+      if (e && e.cancelable) e.preventDefault();
+      handler(e);
+    };
+    el.addEventListener('pointerdown', wrapped);
+    el.addEventListener('touchstart', wrapped, { passive: false });
+    el.addEventListener('click', wrapped);
+  }
+
+  let width = 390;
+  let height = 844;
+  function resize() {
+    const rect = wrapper.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = rect.width || window.innerWidth;
+    height = rect.height || window.innerHeight;
+    canvas.width = width * dpr;
+    canvas.height = height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ==========================================
+  // 3. GAME & STORY STATE (SCENES 1 & 2)
+  // ==========================================
+  let gameState = 'START';
+  let currentScene = 1;
+  let scene2Unlocked = false;
+  let toastTimeout = null;
+
+  const storyState = {
+    hasKeycard: true,
+    hasPhone: true,
+    hasLaptopBag: false,
+    hasGasMask: false,
+    hasFireAxe: false,
+    northDoorOpened: false,
+    inspectedCages: false,
+    inspectedComatose: false,
+    checkedMainTerminal: false,
+    gotCamouflageTheory: false,
+    gotAntiviralSerum: false,
+    gotResearchProgress: false,
+    stage2CompletedNotified: false
+  };
+
+  const player = {
+    x: 400,
+    y: 1220,
+    r: 15,
+    angle: -Math.PI / 2,
+    facing: 'up',
+    animTime: 0,
+    isMoving: false,
+    hp: 100,
+    maxHp: 100,
+    stamina: 100,
+    maxStamina: 100,
+    isSneaking: false,
+    isSprinting: false,
+    swingTimer: 0,
+    poisonTickTimer: 0,
+    invulnTimer: 0
+  };
+
+  const camera = { x: 0, y: 0 };
+
+  const scenes = {
+    1: {
+      w: 800,
+      h: 1450,
+      walls: [],
+      interactables: [],
+      animals: [],
+      doorNorth: { x: 340, y: 940, w: 120, h: 28, open: false },
+      portalTo2: { x: 400, y: 110, r: 46 }
+    },
+    2: {
+      w: 1100,
+      h: 1350,
+      walls: [],
+      interactables: [],
+      comatoseBodies: [],
+      portalTo1: { x: 550, y: 1250, r: 46 }
+    }
+  };
+
+  const joystick = {
+    active: false, touchId: null,
+    originX: 0, originY: 0, currX: 0, currY: 0,
+    dx: 0, dy: 0, maxR: 48
+  };
+  const keys = {};
+
+  function showToast(msg, duration = 3800) {
+    toastBanner.textContent = msg;
+    toastBanner.classList.remove('hidden');
+    if (toastTimeout) clearTimeout(toastTimeout);
+    toastTimeout = setTimeout(() => {
+      toastBanner.classList.add('hidden');
+    }, duration);
+  }
+
+  function openDialog(icon, title, body, onClose = null) {
+    gameState = 'DIALOG';
+    joystick.active = false;
+    joystick.touchId = null;
+    joystick.dx = 0;
+    joystick.dy = 0;
+    dialogIcon.textContent = icon;
+    dialogTitle.textContent = title;
+    dialogBody.textContent = body;
+    modalDialog.classList.remove('hidden');
+    modalDialog._onClose = onClose;
+  }
+
+  function closeDialog() {
+    modalDialog.classList.add('hidden');
+    if (gameState === 'DIALOG') gameState = 'PLAYING';
+    if (modalDialog._onClose) {
+      const cb = modalDialog._onClose;
+      modalDialog._onClose = null;
+      cb();
+    }
+  }
+  bindInstantTap(btnDialogClose, closeDialog);
+
+  function buildWorld() {
+    const s1 = scenes[1];
+    s1.walls = [
+      { x: 0, y: 0, w: 800, h: 30 },
+      { x: 0, y: 1420, w: 800, h: 30 },
+      { x: 0, y: 0, w: 30, h: 1450 },
+      { x: 770, y: 0, w: 30, h: 1450 },
+      { x: 30, y: 30, w: 190, h: 910 },
+      { x: 580, y: 30, w: 190, h: 910 },
+      { x: 30, y: 940, w: 310, h: 28 },
+      { x: 460, y: 940, w: 310, h: 28 },
+      { x: 140, y: 1120, w: 160, h: 32 },
+      { x: 500, y: 1120, w: 160, h: 32 },
+      { x: 330, y: 1270, w: 140, h: 32 }
+    ];
+
+    s1.doorNorth = { x: 340, y: 940, w: 120, h: 28, open: false };
+
+    s1.interactables = [
+      {
+        id: 'microscope', x: 400, y: 1250, r: 28, icon: '🔬', label: '觀察顯微鏡/監控',
+        spriteType: 'microscope', done: false,
+        onInteract: () => {
+          openDialog('🔬', '分支實驗室監控螢幕',
+            '顯微鏡下的培養皿出現異常快速分裂。\n你抬頭看向牆上的即時監控畫面——B 棟主實驗室的所有研究員全都倒在地上毫無動靜！\n\n「空氣中肯定洩漏了無色無味的病原體……必須先拿上筆電包與防毒面罩！」'
+          );
+        }
+      },
+      {
+        id: 'laptop_bag', x: 180, y: 1080, r: 26, icon: '💼', label: '拿取筆電包',
+        spriteType: 'bag', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.hasLaptopBag = true;
+          updateGearAndQuestUI();
+          showToast('已取得【炭黑色戶外筆電包】（內含超薄 AI 筆電、AI 眼鏡與個人物品）');
+        }
+      },
+      {
+        id: 'gas_mask', x: 620, y: 1080, r: 26, icon: '😷', label: '拿取防毒面罩',
+        spriteType: 'mask', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.hasGasMask = true;
+          updateGearAndQuestUI();
+          showToast('已配戴【雙濾毒罐防毒面罩】，可抵禦無色無味的空氣傳染病毒！');
+        }
+      },
+      {
+        id: 'fire_axe', x: 95, y: 1350, r: 28, icon: '🪓', label: '拿取消防斧',
+        spriteType: 'axe_box', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.hasFireAxe = true;
+          updateGearAndQuestUI();
+          openDialog('🪓', '取得緊急消防斧',
+            '你打破緊急玻璃箱取出了紅色金屬消防斧。\n現在面對連通道裡失控撲咬的實驗猴子與獵犬，點擊右下角【揮斧擊退】即可進行物理防禦！'
+          );
+        }
+      },
+      {
+        id: 'broken_cages', x: 255, y: 680, r: 28, icon: '⛓️', label: '檢查破裂籠舍',
+        spriteType: 'cage', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.inspectedCages = true;
+          updateGearAndQuestUI();
+          openDialog('⛓️', '異常的籠舍電子鎖',
+            '通道旁的動物實驗籠舍全部敞開，但鐵欄杆完全沒有被撞斷的痕跡。\n你查看門禁終端紀錄，瞳孔驟縮：\n\n「電子鎖是在 3 分鐘前由【中央電腦系統指令】主動解鎖開啟的！」'
+          );
+        }
+      }
+    ];
+
+    s1.animals = [
+      { id: 'monkey1', type: 'monkey', name: '異常實驗獼猴', x: 320, y: 740, r: 15, hp: 30, maxHp: 30, speed: 128, aggro: true, stunTimer: 0, angle: 0, animTime: 0 },
+      { id: 'dog1', type: 'dog', name: '異常實驗獵犬', x: 480, y: 560, r: 17, hp: 45, maxHp: 45, speed: 142, aggro: true, stunTimer: 0, angle: Math.PI, animTime: 0 },
+      { id: 'monkey2', type: 'monkey', name: '異常實驗獼猴', x: 350, y: 360, r: 15, hp: 30, maxHp: 30, speed: 132, aggro: true, stunTimer: 0, angle: 0.5, animTime: 0 },
+      { id: 'rabbit1', type: 'rabbit', name: '實驗白兔', x: 440, y: 650, r: 12, hp: 10, maxHp: 10, speed: 45, aggro: false, stunTimer: 0, angle: 1.2, animTime: 0 },
+      { id: 'rabbit2', type: 'rabbit', name: '實驗白兔', x: 310, y: 460, r: 12, hp: 10, maxHp: 10, speed: 40, aggro: false, stunTimer: 0, angle: -0.8, animTime: 0 }
+    ];
+
+    const s2 = scenes[2];
+    s2.walls = [
+      { x: 0, y: 0, w: 1100, h: 30 },
+      { x: 0, y: 1320, w: 1100, h: 30 },
+      { x: 0, y: 0, w: 30, h: 1350 },
+      { x: 1070, y: 0, w: 30, h: 1350 },
+      { x: 360, y: 360, w: 30, h: 660 },
+      { x: 710, y: 360, w: 30, h: 660 },
+      { x: 30, y: 680, w: 210, h: 28 },
+      { x: 860, y: 680, w: 210, h: 28 },
+      { x: 360, y: 360, w: 120, h: 28 },
+      { x: 620, y: 360, w: 120, h: 28 }
+    ];
+
+    s2.comatoseBodies = [
+      { x: 510, y: 920, poseIndex: 0, label: '昏迷研究員' },
+      { x: 610, y: 780, poseIndex: 3, label: '昏迷研究員' },
+      { x: 210, y: 840, poseIndex: 1, label: '昏迷研究員' },
+      { x: 890, y: 850, poseIndex: 4, label: '昏迷研究員' },
+      { x: 540, y: 520, poseIndex: 2, label: '昏迷研究員' }
+    ];
+
+    s2.interactables = [
+      {
+        id: 'comatose_check', x: 510, y: 920, r: 30, icon: '🩺', label: '檢查昏迷人員',
+        spriteType: 'none', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.inspectedComatose = true;
+          updateGearAndQuestUI();
+          openDialog('🩺', '昏迷的研究員們',
+            '你蹲下檢查倒地的同事：脈搏微弱但仍有呼吸，全都陷入深層昏迷狀態，尚未出現喪屍化暴動，但隨時可能惡化。\n\n「空氣裡的無色無味病原體讓他們集體倒下……幸好我戴了防毒面罩。」'
+          );
+        }
+      },
+      {
+        id: 'central_terminal', x: 550, y: 210, r: 36, icon: '🖥️', label: '查看中央電腦',
+        spriteType: 'terminal', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.checkedMainTerminal = true;
+          updateGearAndQuestUI();
+          openDialog('🚫', '中央電腦終端 — 拒絕存取',
+            '螢幕跳出刺眼的紅色警告：【ACCESS DENIED / 最高權限鎖定】。\n\n軟體端已完全無法調閱「是誰下令開啟籠舍與大門」的日誌！\n系統提示：需取得【實驗室主任 Jenson（B）的實體物理 Key】，前往地下四層（B4）中央電腦主核心進行物理性解鎖，才能直接與中央電腦 AI 對話。\n\n（主任目前應該在地下二層 B2 人員日常生活層！）'
+          );
+        }
+      },
+      {
+        id: 'item_camouflage', x: 160, y: 480, r: 28, icon: '🧬', label: '偽裝血清假設資料',
+        spriteType: 'desk_data', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.gotCamouflageTheory = true;
+          updateGearAndQuestUI();
+          openDialog('🧬', '取得：偽裝血清假設（完整檔案）',
+            '這是你自己的核心研究項目：\n「只要讓宿主體內攜帶特定可治癒的重度病原體，變異感染者就會將其判定為『無效宿主』而徹底無視。」\n\n你已將完整實驗數據備份進 AI 筆電！'
+          );
+        }
+      },
+      {
+        id: 'item_antiviral', x: 930, y: 840, r: 28, icon: '🧪', label: '打擊病毒血清樣本',
+        spriteType: 'serum_tank', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.gotAntiviralSerum = true;
+          updateGearAndQuestUI();
+          openDialog('🧪', '取得：打擊病毒血清',
+            '你在機密培養冷藏櫃找到了實驗室另一項平行計畫的「打擊病毒血清」原液樣本。\n這不是你負責的項目，必須配合研發進度報告才能確認它目前的實際效力！'
+          );
+        }
+      },
+      {
+        id: 'item_progress', x: 930, y: 480, r: 28, icon: '📑', label: '打擊血清研發進度',
+        spriteType: 'desk_data', done: false,
+        onInteract: (obj) => {
+          obj.done = true;
+          storyState.gotResearchProgress = true;
+          updateGearAndQuestUI();
+          openDialog('📑', '取得：打擊病毒血清研發進度',
+            '機密紙本報告顯示：「打擊病毒血清」目前僅完成 68% 臨床前測試，對變異株具有強烈抑制力但尚未穩定，且最高機密數據已被封鎖在地下四層主核心中。'
+          );
+        }
+      }
+    ];
+  }
+
+  function switchScene(targetScene, spawnX = null, spawnY = null) {
+    if (targetScene === 2 && !scene2Unlocked) {
+      showToast('尚未抵達 B 棟主實驗室大門，請先穿過地下連通道！');
+      return;
+    }
+
+    currentScene = targetScene;
+    joystick.active = false;
+    joystick.touchId = null;
+    joystick.dx = 0;
+    joystick.dy = 0;
+
+    if (currentScene === 1) {
+      player.x = spawnX !== null ? spawnX : 400;
+      player.y = spawnY !== null ? spawnY : 190;
+      player.angle = Math.PI / 2;
+      player.facing = 'down';
+      hudSceneBadge.textContent = '場景 1：A棟與連通道';
+      btnScene1.className = 'flex-1 py-1.5 px-2 rounded-lg bg-sky-600/90 border border-sky-300 text-white text-xs font-bold shadow';
+      btnScene2.className = 'flex-1 py-1.5 px-2 rounded-lg bg-slate-900/85 border border-emerald-500/60 text-emerald-300 text-xs font-bold shadow';
+    } else if (currentScene === 2) {
+      player.x = spawnX !== null ? spawnX : 550;
+      player.y = spawnY !== null ? spawnY : 1170;
+      player.angle = -Math.PI / 2;
+      player.facing = 'up';
+      hudSceneBadge.textContent = '場景 2：B棟主實驗室';
+      btnScene1.className = 'flex-1 py-1.5 px-2 rounded-lg bg-slate-900/85 border border-sky-500/60 text-sky-300 text-xs font-bold shadow';
+      btnScene2.className = 'flex-1 py-1.5 px-2 rounded-lg bg-emerald-600/90 border border-emerald-300 text-white text-xs font-bold shadow';
+
+      if (!storyState.hasGasMask) {
+        openDialog('⚠️', '警告：無色無味空氣污染區！',
+          'B 棟主實驗室空氣中瀰漫著無色無味的致命病原氣溶膠！\n你目前【未配戴防毒面罩】，生命值將持續快速流失！\n\n請立即切回「場景 1：A棟分支實驗室」拿取防毒面罩！'
+        );
+      } else {
+        showToast('已進入 B 棟主實驗室（防毒面罩運作正常，空氣過濾中）');
+      }
+    }
+    updateGearAndQuestUI();
+  }
+
+  bindInstantTap(btnScene1, () => switchScene(1));
+  bindInstantTap(btnScene2, () => switchScene(2));
+  bindInstantTap(btnToggleQuest, () => questPanel.classList.toggle('hidden'));
+
+  function updateGearAndQuestUI() {
+    const badges = [
+      '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">🪪 權限卡</span>',
+      '<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">📱 AI手機</span>'
+    ];
+    if (storyState.hasLaptopBag) badges.push('<span class="px-1.5 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-600">💼 筆電包</span>');
+    if (storyState.hasGasMask) badges.push('<span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-600">😷 防毒面罩</span>');
+    if (storyState.hasFireAxe) badges.push('<span class="px-1.5 py-0.5 rounded bg-rose-950 text-rose-300 border border-rose-600">🪓 消防斧</span>');
+    hudGearList.innerHTML = badges.join('');
+
+    if (scene2Unlocked && currentScene === 1) {
+      btnScene2.textContent = '🚪 場景2：B棟主實驗室';
+      btnScene2.className = 'flex-1 py-1.5 px-2 rounded-lg bg-slate-900/85 border border-emerald-500/60 text-emerald-300 text-xs font-bold shadow';
+    }
+
+    const check = (done) => done ? '✅' : '⬜';
+    let html = '';
+    if (currentScene === 1) {
+      html += `<div>${check(storyState.hasLaptopBag)} 在分支實驗室拿取「筆電包」</div>`;
+      html += `<div>${check(storyState.hasGasMask)} 在分支實驗室拿取「防毒面罩」</div>`;
+      html += `<div>${check(storyState.hasFireAxe)} 拿取「消防斧」防禦通道失控動物</div>`;
+      html += `<div>${check(storyState.inspectedCages)} 調查連通道破裂籠舍的異常指令</div>`;
+      html += `<div>${check(scene2Unlocked)} 抵達通道盡頭解鎖「B棟主實驗室」</div>`;
+    } else {
+      html += `<div>${check(storyState.inspectedComatose)} 檢查 B 棟倒地昏迷的人員</div>`;
+      html += `<div>${check(storyState.checkedMainTerminal)} 查看中央電腦終端（確認權限鎖定）</div>`;
+      html += `<div>${check(storyState.gotCamouflageTheory)} 收集「偽裝血清假設」資料</div>`;
+      html += `<div>${check(storyState.gotAntiviralSerum)} 收集「打擊病毒血清」樣本</div>`;
+      html += `<div>${check(storyState.gotResearchProgress)} 收集「打擊病毒血清研發進度」</div>`;
+    }
+    questItems.innerHTML = html;
+
+    if (
+      storyState.inspectedComatose &&
+      storyState.checkedMainTerminal &&
+      storyState.gotCamouflageTheory &&
+      storyState.gotAntiviralSerum &&
+      storyState.gotResearchProgress &&
+      !storyState.stage2CompletedNotified
+    ) {
+      storyState.stage2CompletedNotified = true;
+      setTimeout(() => {
+        openDialog('🎯', '場景 1 & 場景 2 劇本目標全數達成！',
+          '你已掌握 B 棟主實驗室的雙線血清情報，並確認中央電腦遭到最高權限封鎖。\n\n【下一步主線預告】\n前往地下二層（B2）人員日常生活層尋找「實驗室主任 Jenson（B）」取得實體 Key，再前往地下四層（B4）物理性解鎖中央電腦 AI！'
+        );
+      }, 400);
+    }
+  }
+
+  function circleRectCollide(cx, cy, cr, rx, ry, rw, rh) {
+    const closestX = Math.max(rx, Math.min(cx, rx + rw));
+    const closestY = Math.max(ry, Math.min(cy, ry + rh));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return (dx * dx + dy * dy) < (cr * cr);
+  }
+
+  function circleHitsWalls(cx, cy, cr) {
+    const sc = scenes[currentScene];
+    for (let w of sc.walls) {
+      if (circleRectCollide(cx, cy, cr, w.x, w.y, w.w, w.h)) return true;
+    }
+    if (currentScene === 1 && !sc.doorNorth.open) {
+      const d = sc.doorNorth;
+      if (circleRectCollide(cx, cy, cr, d.x, d.y, d.w, d.h)) return true;
+    }
+    return false;
+  }
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (gameState !== 'PLAYING') return;
+    for (let touch of e.changedTouches) {
+      if (touch.clientX < window.innerWidth * 0.65 && joystick.touchId === null) {
+        const rect = canvas.getBoundingClientRect();
+        joystick.active = true;
+        joystick.touchId = touch.identifier;
+        joystick.originX = touch.clientX - rect.left;
+        joystick.originY = touch.clientY - rect.top;
+        joystick.currX = joystick.originX;
+        joystick.currY = joystick.originY;
+        joystick.dx = 0;
+        joystick.dy = 0;
+      }
+    }
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (gameState !== 'PLAYING') return;
+    e.preventDefault();
+    for (let touch of e.changedTouches) {
+      if (touch.identifier === joystick.touchId) {
+        const rect = canvas.getBoundingClientRect();
+        joystick.currX = touch.clientX - rect.left;
+        joystick.currY = touch.clientY - rect.top;
+        let vx = joystick.currX - joystick.originX;
+        let vy = joystick.currY - joystick.originY;
+        const dist = Math.hypot(vx, vy);
+        if (dist > joystick.maxR) {
+          vx = (vx / dist) * joystick.maxR;
+          vy = (vy / dist) * joystick.maxR;
+        }
+        joystick.dx = vx / joystick.maxR;
+        joystick.dy = vy / joystick.maxR;
+      }
+    }
+  }, { passive: false });
+
+  function endTouch(e) {
+    for (let touch of e.changedTouches) {
+      if (touch.identifier === joystick.touchId) {
+        joystick.active = false;
+        joystick.touchId = null;
+        joystick.dx = 0;
+        joystick.dy = 0;
+      }
+    }
+  }
+  canvas.addEventListener('touchend', endTouch);
+  canvas.addEventListener('touchcancel', endTouch);
+
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = true;
+    if (e.code === 'KeyC') toggleSneak();
+    if (e.code === 'KeyE' || e.code === 'Space') triggerContextAction();
+  });
+  window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') player.isSprinting = false;
+  });
+
+  function toggleSneak() {
+    player.isSneaking = !player.isSneaking;
+    if (player.isSneaking) player.isSprinting = false;
+    if (player.isSneaking) {
+      btnSneak.classList.add('bg-sky-600', 'text-white', 'border-sky-300');
+      btnSneak.classList.remove('bg-slate-900/90', 'text-sky-300', 'border-sky-500/50');
+    } else {
+      btnSneak.classList.remove('bg-sky-600', 'text-white', 'border-sky-300');
+      btnSneak.classList.add('bg-slate-900/90', 'text-sky-300', 'border-sky-500/50');
+    }
+  }
+  bindInstantTap(btnSneak, toggleSneak);
+
+  btnSprint.addEventListener('touchstart', (e) => { e.preventDefault(); if (player.stamina > 10) player.isSprinting = true; }, { passive: false });
+  btnSprint.addEventListener('touchend', (e) => { e.preventDefault(); player.isSprinting = false; });
+  btnSprint.addEventListener('touchcancel', () => { player.isSprinting = false; });
+  btnSprint.addEventListener('mousedown', () => { if (player.stamina > 10) player.isSprinting = true; });
+  btnSprint.addEventListener('mouseup', () => { player.isSprinting = false; });
+
+  let currentContext = null;
+
+  function triggerContextAction() {
+    if (gameState !== 'PLAYING') return;
+
+    if (currentContext) {
+      if (currentContext.type === 'door') {
+        scenes[1].doorNorth.open = true;
+        storyState.northDoorOpened = true;
+        showToast('🪪 已刷【高階安全權限卡】，北側氣密門開啟！進入地下連通道。');
+        return;
+      }
+      if (currentContext.type === 'interact') {
+        currentContext.target.onInteract(currentContext.target);
+        return;
+      }
+      if (currentContext.type === 'portal1to2') {
+        if (!scene2Unlocked) {
+          scene2Unlocked = true;
+          updateGearAndQuestUI();
+          openDialog('🚪', '解鎖新場景：B 棟主實驗室！',
+            '你抵達連通道盡頭的 B 棟主實驗室大門前，正準備掏出權限卡時，卻發現大門電子鎖早已自動解除——不須刷卡即可直接推門進入！\n\n【場景 2：B 棟主實驗室】已解鎖，今後可隨時透過連通道或上方按鈕自由往返。',
+            () => switchScene(2, 550, 1170)
+          );
+        } else {
+          switchScene(2, 550, 1170);
+        }
+        return;
+      }
+      if (currentContext.type === 'portal2to1') {
+        switchScene(1, 400, 180);
+        return;
+      }
+    }
+
+    if (storyState.hasFireAxe && player.swingTimer <= 0) {
+      player.swingTimer = 0.28;
+      if (currentScene === 1) {
+        const reach = 58;
+        const ax = player.x + Math.cos(player.angle) * 28;
+        const ay = player.y + Math.sin(player.angle) * 28;
+        for (let a of scenes[1].animals) {
+          if (!a.aggro) continue;
+          if (Math.hypot(a.x - ax, a.y - ay) < reach) {
+            a.hp -= 20;
+            a.stunTimer = 1.4;
+            const pushAngle = Math.atan2(a.y - player.y, a.x - player.x);
+            const nx = a.x + Math.cos(pushAngle) * 45;
+            const ny = a.y + Math.sin(pushAngle) * 45;
+            if (!circleHitsWalls(nx, ny, a.r)) {
+              a.x = nx;
+              a.y = ny;
+            }
+            if (a.hp <= 0) {
+              a.aggro = false;
+              a.stunTimer = 9999;
+              showToast(`🪓 已擊退【${a.name}】，牠負傷逃入了通風管！`);
+            } else {
+              showToast(`🪓 消防斧擊中【${a.name}】！`);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  bindInstantTap(btnAction, triggerContextAction);
+
+  function startGame() {
+    Object.assign(storyState, {
+      hasKeycard: true, hasPhone: true,
+      hasLaptopBag: false, hasGasMask: false, hasFireAxe: false,
+      northDoorOpened: false, inspectedCages: false,
+      inspectedComatose: false, checkedMainTerminal: false,
+      gotCamouflageTheory: false, gotAntiviralSerum: false,
+      gotResearchProgress: false, stage2CompletedNotified: false
+    });
+    scene2Unlocked = false;
+    currentScene = 1;
+    player.hp = 100;
+    player.stamina = 100;
+    player.x = 400;
+    player.y = 1200;
+    player.angle = -Math.PI / 2;
+    player.facing = 'up';
+
+    buildWorld();
+    resize();
+    gameState = 'PLAYING';
+    screenStart.classList.add('hidden');
+    screenEnd.classList.add('hidden');
+    hud.classList.remove('hidden');
+    controls.classList.remove('hidden');
+    joystickHint.classList.remove('hidden');
+
+    btnScene1.className = 'flex-1 py-1.5 px-2 rounded-lg bg-sky-600/90 border border-sky-300 text-white text-xs font-bold shadow';
+    btnScene2.textContent = '🔒 場景2：B棟主實驗室';
+    btnScene2.className = 'flex-1 py-1.5 px-2 rounded-lg bg-slate-900/85 border border-slate-700 text-slate-400 text-xs font-bold shadow';
+
+    updateGearAndQuestUI();
+    showToast('警報響起！先調查顯微鏡/監控，並拿取筆電包與防毒面罩。', 4500);
+  }
+
+  window.__startGame = startGame;
+  bindInstantTap(btnStart, startGame);
+  bindInstantTap(btnRestart, startGame);
+
+  function triggerGameOver(reason) {
+    gameState = 'GAMEOVER';
+    hud.classList.add('hidden');
+    controls.classList.add('hidden');
+    joystickHint.classList.add('hidden');
+    screenEnd.classList.remove('hidden');
+    endIcon.textContent = '☣️';
+    endTitle.textContent = '行動失敗';
+    endDesc.textContent = reason;
+  }
+
+  // ==========================================
+  // 4. UPDATE LOOP
+  // ==========================================
+  let lastTime = performance.now();
+  function update(dt) {
+    if (gameState !== 'PLAYING') return;
+
+    if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+    if (currentScene === 2 && !storyState.hasGasMask) {
+      player.poisonTickTimer += dt;
+      if (player.poisonTickTimer >= 0.6) {
+        player.poisonTickTimer = 0;
+        player.hp = Math.max(0, player.hp - 12);
+        if (player.hp <= 0) {
+          triggerGameOver('你未配戴防毒面罩便進入受空氣污染的 B 棟主實驗室，吸入無色無味病原體而倒下。');
+          return;
+        }
+      }
+    }
+
+    let mx = joystick.dx;
+    let my = joystick.dy;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+    if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+    if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) { mx /= mag; my /= mag; }
+
+    let speed = 135;
+    let statusLabel = '步行';
+    if (player.isSprinting && mag > 0.1 && player.stamina > 0) {
+      speed = 225;
+      statusLabel = '衝刺';
+      player.stamina = Math.max(0, player.stamina - 30 * dt);
+      if (player.stamina <= 1) player.isSprinting = false;
+    } else if (player.isSneaking) {
+      speed = 75;
+      statusLabel = '潛行';
+      player.stamina = Math.min(100, player.stamina + 16 * dt);
+    } else {
+      player.stamina = Math.min(100, player.stamina + 18 * dt);
+    }
+
+    if (mag > 0.05) {
+      player.isMoving = true;
+      player.animTime += dt * (player.isSprinting ? 12 : 8);
+      player.angle = Math.atan2(my, mx);
+      if (Math.abs(mx) > Math.abs(my)) {
+        player.facing = mx > 0 ? 'right' : 'left';
+      } else {
+        player.facing = my > 0 ? 'down' : 'up';
+      }
+
+      const nx = player.x + mx * speed * dt;
+      const ny = player.y + my * speed * dt;
+      if (!circleHitsWalls(nx, player.y, player.r)) player.x = nx;
+      if (!circleHitsWalls(player.x, ny, player.r)) player.y = ny;
+    } else {
+      player.isMoving = false;
+      player.animTime = 0;
+    }
+
+    if (currentScene === 1) {
+      for (let a of scenes[1].animals) {
+        if (a.stunTimer > 0) {
+          a.stunTimer -= dt;
+          continue;
+        }
+        a.animTime += dt * 7;
+        if (a.aggro) {
+          const dist = Math.hypot(player.x - a.x, player.y - a.y);
+          if (dist < 240 && player.y < 935) {
+            const ang = Math.atan2(player.y - a.y, player.x - a.x);
+            a.angle = ang;
+            const axNext = a.x + Math.cos(ang) * a.speed * dt;
+            const ayNext = a.y + Math.sin(ang) * a.speed * dt;
+            if (!circleHitsWalls(axNext, a.y, a.r)) a.x = axNext;
+            if (!circleHitsWalls(a.x, ayNext, a.r) && ayNext < 925) a.y = ayNext;
+
+            if (dist < player.r + a.r + 3 && player.invulnTimer <= 0) {
+              player.hp = Math.max(0, player.hp - 18);
+              player.invulnTimer = 1.0;
+              showToast(`⚠️ 被【${a.name}】抓咬造成物理傷害！快回分支實驗室拿消防斧！`, 2500);
+              if (player.hp <= 0) {
+                triggerGameOver('你在地下連通道被失控的實驗動物咬傷過重，未能抵達主實驗室。');
+                return;
+              }
+            }
+          }
+        } else {
+          a.angle += (Math.random() - 0.5) * 2 * dt;
+          const rx = a.x + Math.cos(a.angle) * a.speed * dt;
+          const ry = a.y + Math.sin(a.angle) * a.speed * dt;
+          if (!circleHitsWalls(rx, ry, a.r) && ry < 920 && ry > 220) {
+            a.x = rx; a.y = ry;
+          } else {
+            a.angle += Math.PI;
+          }
+        }
+      }
+    }
+
+    currentContext = null;
+    const sc = scenes[currentScene];
+
+    if (currentScene === 1) {
+      if (!sc.doorNorth.open && Math.hypot(player.x - 400, player.y - 952) < 55) {
+        currentContext = { type: 'door' };
+      }
+      if (!currentContext && Math.hypot(player.x - sc.portalTo2.x, player.y - sc.portalTo2.y) < 52) {
+        currentContext = { type: 'portal1to2' };
+      }
+    } else if (currentScene === 2) {
+      if (Math.hypot(player.x - sc.portalTo1.x, player.y - sc.portalTo1.y) < 52) {
+        currentContext = { type: 'portal2to1' };
+      }
+    }
+
+    if (!currentContext) {
+      for (let item of sc.interactables) {
+        if (!item.done && Math.hypot(player.x - item.x, player.y - item.y) < 46) {
+          currentContext = { type: 'interact', target: item };
+          break;
+        }
+      }
+    }
+
+    if (currentContext) {
+      btnAction.className = 'btn-touch pulse-ring w-20 h-20 rounded-full bg-amber-500 border-2 border-amber-200 text-slate-950 flex flex-col items-center justify-center shadow-xl';
+      if (currentContext.type === 'door') {
+        btnActionIcon.textContent = '🪪';
+        btnActionLabel.textContent = '刷卡開門';
+      } else if (currentContext.type === 'portal1to2') {
+        btnActionIcon.textContent = '🚪';
+        btnActionLabel.textContent = '進入B棟';
+      } else if (currentContext.type === 'portal2to1') {
+        btnActionIcon.textContent = '🔙';
+        btnActionLabel.textContent = '返回連通道';
+      } else {
+        btnActionIcon.textContent = currentContext.target.icon;
+        btnActionLabel.textContent = currentContext.target.label.slice(0, 5);
+      }
+    } else if (storyState.hasFireAxe) {
+      btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-rose-900/90 border-2 border-rose-400 text-rose-100 flex flex-col items-center justify-center shadow-xl';
+      btnActionIcon.textContent = '🪓';
+      btnActionLabel.textContent = '揮斧擊退';
+    } else {
+      btnAction.className = 'btn-touch w-20 h-20 rounded-full bg-slate-800/80 border-2 border-slate-700 text-slate-500 flex flex-col items-center justify-center shadow-lg';
+      btnActionIcon.textContent = '👁️';
+      btnActionLabel.textContent = '無互動';
+    }
+
+    hudHpText.textContent = Math.round(player.hp);
+    hudHpBar.style.width = `${(player.hp / player.maxHp) * 100}%`;
+    hudStatus.textContent = statusLabel;
+    hudStaminaText.textContent = `${Math.round(player.stamina)}%`;
+    hudStaminaBar.style.width = `${player.stamina}%`;
+
+    camera.x = Math.max(0, Math.min(sc.w - width, player.x - width / 2));
+    camera.y = Math.max(0, Math.min(sc.h - height, player.y - height / 2));
+  }
+
+  // ==========================================
+  // 5. PIXEL ART RENDERER
+  // ==========================================
+  function drawPlayerSprite() {
+    const frame = player.isMoving ? (Math.floor(player.animTime) % 3) : 0;
+    const isSide = (player.facing === 'left' || player.facing === 'right');
+    const flipLeft = (player.facing === 'left');
+    const w = 52;
+    const h = 68;
+
+    if (storyState.hasFireAxe && sprites.alexGear) {
+      const col = isSide ? (3 + frame) : frame;
+      if (drawGridSprite(sprites.alexGear, 6, 4, col, 1, player.x, player.y, w, h, flipLeft)) return;
+    }
+
+    if (storyState.hasGasMask && sprites.alexGear) {
+      const col = isSide ? (3 + frame) : frame;
+      if (drawGridSprite(sprites.alexGear, 6, 4, col, 0, player.x, player.y, w, h, flipLeft)) return;
+    }
+
+    if (storyState.hasLaptopBag && sprites.alexBackpack) {
+      let row = 0, col = frame, flip = false;
+      if (player.facing === 'down') { row = 0; col = frame; }
+      else if (player.facing === 'up') { row = 1; col = frame; }
+      else if (player.facing === 'right') { row = 0; col = 3 + frame; }
+      else if (player.facing === 'left') { row = 0; col = 3 + frame; flip = true; }
+      if (drawGridSprite(sprites.alexBackpack, 6, 4, col, row, player.x, player.y, w, h, flip)) return;
+    }
+
+    if (sprites.alexWalk) {
+      let row = 0, col = frame;
+      if (player.facing === 'down') { row = 0; col = frame; }
+      else if (player.facing === 'up') { row = 1; col = frame; }
+      else if (player.facing === 'right') { row = 2; col = frame; }
+      else if (player.facing === 'left') { row = 3; col = frame; }
+      if (drawGridSprite(sprites.alexWalk, 6, 4, col, row, player.x, player.y, w, h, false)) return;
+    }
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    ctx.rotate(player.angle);
+    ctx.fillStyle = player.invulnTimer > 0 ? '#fda4af' : '#f8fafc';
+    ctx.beginPath(); ctx.arc(0, 0, player.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawAnimalSprite(a) {
+    const frame = Math.floor(a.animTime) % 2;
+    const flipLeft = Math.cos(a.angle) < 0;
+
+    if (sprites.labAnimals) {
+      if (a.type === 'monkey') {
+        if (drawGridSprite(sprites.labAnimals, 9, 9, 5 + frame, 1, a.x, a.y, 46, 46, flipLeft)) return;
+      } else if (a.type === 'dog') {
+        if (drawGridSprite(sprites.labAnimals, 9, 9, 5 + frame, 5, a.x, a.y, 50, 46, flipLeft)) return;
+      } else if (a.type === 'rabbit') {
+        if (drawGridSprite(sprites.labAnimals, 9, 9, 1 + frame, 7, a.x, a.y, 34, 34, flipLeft)) return;
+      }
+    }
+
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    ctx.fillStyle = a.type === 'monkey' ? '#d97706' : (a.type === 'dog' ? '#dc2626' : '#f8fafc');
+    ctx.beginPath(); ctx.arc(0, 0, a.r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    const sc = scenes[currentScene];
+
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+
+    ctx.fillStyle = currentScene === 1 ? '#e2e8f0' : '#cbd5e1';
+    ctx.fillRect(0, 0, sc.w, sc.h);
+
+    const tileSize = 64;
+    for (let x = 0; x < sc.w; x += tileSize) {
+      for (let y = 0; y < sc.h; y += tileSize) {
+        if (sprites.npcsTiles1) {
+          drawRegionSprite(sprites.npcsTiles1, 0.0, 0.50, 0.10, 0.10, x + tileSize / 2, y + tileSize / 2, tileSize, tileSize);
+        } else {
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, tileSize, tileSize);
+        }
+      }
+    }
+
+    if (currentScene === 1) {
+      ctx.fillStyle = 'rgba(14, 165, 233, 0.08)';
+      ctx.fillRect(220, 30, 360, 910);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px "Noto Sans TC"';
+      ctx.textAlign = 'center';
+      ctx.fillText('— A 棟分支實驗室（地下一層）—', 400, 1390);
+      ctx.fillText('— 明亮的地下連通道 —', 400, 905);
+
+      const d = sc.doorNorth;
+      if (sprites.labTilesFull) {
+        if (!d.open) {
+          drawRegionSprite(sprites.labTilesFull, 0.01, 0.26, 0.22, 0.22, d.x + d.w / 2, d.y + 4, 128, 72);
+        } else {
+          drawRegionSprite(sprites.labTilesFull, 0.26, 0.26, 0.24, 0.22, d.x + d.w / 2, d.y + 4, 128, 72);
+        }
+      } else if (!d.open) {
+        ctx.fillStyle = '#0284c7';
+        ctx.fillRect(d.x, d.y, d.w, d.h);
+      }
+
+      const p2 = sc.portalTo2;
+      ctx.beginPath();
+      ctx.arc(p2.x, p2.y, p2.r, 0, Math.PI * 2);
+      ctx.fillStyle = scene2Unlocked ? 'rgba(16, 185, 129, 0.25)' : 'rgba(2, 132, 199, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = scene2Unlocked ? '#059669' : '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px "Noto Sans TC"';
+      ctx.fillText(scene2Unlocked ? 'B棟主實驗室入口 (已解鎖)' : 'B棟主實驗室大門 (無需刷卡)', p2.x, p2.y + 4);
+
+      for (let a of sc.animals) {
+        if (a.stunTimer > 100) continue;
+        drawAnimalSprite(a);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 10px "Noto Sans TC"';
+        ctx.textAlign = 'center';
+        ctx.fillText(a.name, a.x, a.y - a.r - 12);
+      }
+    } else if (currentScene === 2) {
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.06)';
+      ctx.fillRect(0, 0, sc.w, sc.h);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 13px "Noto Sans TC"';
+      ctx.textAlign = 'center';
+      ctx.fillText('【偽裝血清研究區】', 195, 340);
+      ctx.fillText('【中央電腦主控區】', 550, 140);
+      ctx.fillText('【打擊病毒血清研發區】', 905, 340);
+
+      const p1 = sc.portalTo1;
+      ctx.beginPath();
+      ctx.arc(p1.x, p1.y, p1.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.22)';
+      ctx.fill();
+      ctx.strokeStyle = '#0284c7';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 12px "Noto Sans TC"';
+      ctx.fillText('返回地下連通道 (場景1)', p1.x, p1.y + 4);
+
+      const poseCoords = [
+        [0.02, 0.08, 0.30, 0.16],
+        [0.35, 0.08, 0.30, 0.16],
+        [0.68, 0.08, 0.30, 0.16],
+        [0.02, 0.41, 0.30, 0.16],
+        [0.35, 0.41, 0.30, 0.16]
+      ];
+      for (let b of sc.comatoseBodies) {
+        const pc = poseCoords[b.poseIndex % poseCoords.length];
+        if (!drawRegionSprite(sprites.comatoseNpcs, pc[0], pc[1], pc[2], pc[3], b.x, b.y, 76, 42)) {
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath(); ctx.roundRect(b.x - 18, b.y - 8, 36, 16, 6); ctx.fill();
+        }
+        ctx.fillStyle = '#334155';
+        ctx.font = 'bold 10px "Noto Sans TC"';
+        ctx.textAlign = 'center';
+        ctx.fillText(b.label, b.x, b.y - 22);
+      }
+    }
+
+    for (let item of sc.interactables) {
+      if (item.done) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, item.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+      ctx.fill();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      let drawn = false;
+      if (item.spriteType === 'microscope' && sprites.labTilesFull) {
+        drawn = drawRegionSprite(sprites.labTilesFull, 0.01, 0.58, 0.08, 0.10, item.x, item.y, 44, 48);
+      } else if (item.spriteType === 'bag' && sprites.itemsIcons) {
+        drawn = drawRegionSprite(sprites.itemsIcons, 0.03, 0.26, 0.20, 0.23, item.x, item.y, 42, 46);
+      } else if (item.spriteType === 'mask' && sprites.itemsIcons) {
+        drawn = drawRegionSprite(sprites.itemsIcons, 0.65, 0.03, 0.24, 0.20, item.x, item.y, 44, 40);
+      } else if (item.spriteType === 'axe_box' && sprites.itemsIcons) {
+        drawn = drawRegionSprite(sprites.itemsIcons, 0.03, 0.02, 0.20, 0.23, item.x, item.y, 42, 48);
+      } else if (item.spriteType === 'terminal' && sprites.labTilesFull) {
+        drawn = drawRegionSprite(sprites.labTilesFull, 0.10, 0.70, 0.10, 0.10, item.x, item.y, 54, 54);
+      } else if (item.spriteType === 'serum_tank' && sprites.labTilesFull) {
+        drawn = drawRegionSprite(sprites.labTilesFull, 0.90, 0.78, 0.09, 0.12, item.x, item.y, 46, 56);
+      }
+
+      if (!drawn) {
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.icon, item.x, item.y);
+      }
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.beginPath();
+      ctx.roundRect(item.x - 46, item.y - item.r - 22, 92, 16, 4);
+      ctx.fill();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 10px "Noto Sans TC"';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(item.label, item.x, item.y - item.r - 14);
+      ctx.restore();
+    }
+
+    for (let w of sc.walls) {
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(w.x, w.y, w.w, w.h);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(w.x, w.y, w.w, 6);
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(w.x, w.y, w.w, w.h);
+    }
+
+    if (player.swingTimer > 0) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.rotate(player.angle);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, 50, -0.9, 0.9);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.45)';
+      ctx.fill();
+      ctx.restore();
+    }
+
+    drawPlayerSprite();
+
+    ctx.restore();
+
+    if (joystick.active) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(joystick.originX, joystick.originY, joystick.maxR, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+      ctx.strokeStyle = 'rgba(2, 132, 199, 0.65)';
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(
+        joystick.originX + joystick.dx * joystick.maxR,
+        joystick.originY + joystick.dy * joystick.maxR,
+        20, 0, Math.PI * 2
+      );
+      ctx.fillStyle = 'rgba(2, 132, 199, 0.8)';
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function loop(now) {
+    const dt = Math.min((now - lastTime) / 1000, 0.05);
+    lastTime = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js');
+    });
+  }
+</script>
+</body>
+</html>
